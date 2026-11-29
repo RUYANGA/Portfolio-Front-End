@@ -351,6 +351,124 @@
   margin-left: auto;
 }
 
+.offsync {
+  position: relative;
+}
+
+.offsync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 34px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.offsync-badge.is-offline {
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  color: var(--danger);
+}
+
+.offsync-badge.is-synced {
+  border-color: color-mix(in srgb, var(--live) 35%, var(--line));
+  color: var(--live-text);
+}
+
+.offsync-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.offsync-panel {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  right: 0;
+  z-index: 60;
+  width: min(24rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.offsync-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.offsync-panel > p {
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+.offsync-panel > .button {
+  margin-top: 0.75rem;
+}
+
+.offsync-conflicts {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+
+.offsync-conflicts-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.offsync-conflict {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.offsync-conflict:last-child {
+  border-bottom: 0;
+}
+
+.offsync-conflict strong,
+.offsync-conflict small {
+  display: block;
+}
+
+.offsync-conflict strong {
+  font-size: 0.8125rem;
+}
+
+.offsync-conflict small {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
 .adm-topbar .adm-menu-btn {
   display: none;
 }

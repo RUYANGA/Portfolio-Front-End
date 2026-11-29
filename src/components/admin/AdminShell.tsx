@@ -24,7 +24,10 @@ import {
 } from "@/components/ui/Icons";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import type { AdminUser } from "@/lib/admin/session";
+import { syncOfflineQueue } from "@/lib/offline/admin-sync";
+import { clearOfflineData } from "@/lib/offline/db";
 import { FeedbackProvider, useFeedback } from "./Feedback";
+import OfflineSyncStatus from "./OfflineSyncStatus";
 
 export type NavCounts = Partial<
   Record<"projects" | "labs" | "experiences" | "skill_groups" | "education" | "certifications" | "unread_messages" | "upcoming_bookings", number>
@@ -143,9 +146,11 @@ function Shell({ user, owner, counts: initialCounts, children }: { user: AdminUs
 
   async function signOut() {
     if (!(await confirmLeave())) return;
-    if (!(await confirm({ title: "Sign out?", message: "You'll need your password to get back in.", confirmLabel: "Sign out" }))) return;
+    if (!(await confirm({ title: "Sign out?", message: "You'll need your password to get back in. Offline edits are synced before signing out when you're online; otherwise they'll be discarded.", confirmLabel: "Sign out" }))) return;
     setSigningOut(true);
+    if (navigator.onLine) await syncOfflineQueue().catch(() => undefined);
     await fetch("/admin-api/auth/logout", { method: "POST" }).catch(() => undefined);
+    await clearOfflineData().catch(() => undefined);
     router.replace("/admin/login");
     router.refresh();
   }
@@ -225,6 +230,7 @@ function Shell({ user, owner, counts: initialCounts, children }: { user: AdminUs
             </ol>
           </nav>
           <div className="adm-topbar-actions">
+            <OfflineSyncStatus />
             <ThemeToggle />
             <a href="/" target="_blank" rel="noreferrer" className="button button-secondary button-sm adm-topbar-site">
               View site <ArrowUpRight size={14} />

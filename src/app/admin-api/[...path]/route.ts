@@ -58,6 +58,8 @@ async function handle(req: NextRequest, { params }: Ctx) {
   const headers: Record<string, string> = { Authorization: `Token ${token}`, Accept: "application/json" };
   const type = req.headers.get("content-type");
   if (type) headers["Content-Type"] = type; // keeps the multipart boundary intact
+  const idempotencyKey = req.headers.get("idempotency-key");
+  if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
 
   let res: Response;
   try {

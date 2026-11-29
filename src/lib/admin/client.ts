@@ -1,5 +1,7 @@
 "use client";
 
+import { getCachedResponse, putCachedResponse } from "../offline/db";
+import { getPath, isCacheableGet, isOffline, isQueueable, queueOfflineMutation } from "../offline/admin-sync";
 import type { Field } from "./resources";
 
 /** Error from the admin API, with per-field messages when Django sent validation errors. */
@@ -28,28 +30,68 @@ function parseErrors(status: number, data: unknown): ApiError {
   return new ApiError(status, `Request failed (${status}).`);
 }
 
+function canUseOffline(error: unknown) {
+  return !(error instanceof ApiError) || error.status === 502 || error.status === 503;
+}
+
 /** Call the Django admin API through the Next.js proxy (which adds the session token). */
 export async function adminFetch<T = unknown>(
   path: string,
   options: { method?: string; body?: unknown } = {},
 ): Promise<T> {
   const { method = "GET", body } = options;
-  const init: RequestInit = { method, headers: { Accept: "application/json" }, cache: "no-store" };
-  if (body instanceof FormData) init.body = body;
-  else if (body !== undefined) {
-    init.body = JSON.stringify(body);
-    (init.headers as Record<string, string>)["Content-Type"] = "application/json";
+  const clean = path.replace(/^\/|\/$/g, "");
+  const canCache = method === "GET" && isCacheableGet(clean);
+  const canQueue = isQueueable(clean, method);
+
+  const fromNetwork = async (): Promise<T> => {
+    const init: RequestInit = { method, headers: { Accept: "application/json" }, cache: "no-store" };
+    if (body instanceof FormData) init.body = body;
+    else if (body !== undefined) {
+      init.body = JSON.stringify(body);
+      (init.headers as Record<string, string>)["Content-Type"] = "application/json";
+    }
+    const res = await fetch(`/admin-api/${clean}`, init);
+    if (res.status === 401) {
+      window.dispatchEvent(new Event("admin:session-expired"));
+      throw new ApiError(401, "Your session ended. Sign in again.");
+    }
+    if (res.status === 204) return undefined as T;
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw parseErrors(res.status, data);
+    if (canCache && data) {
+      const version = typeof (data as Record<string, unknown>).updated_at === "string" ? String((data as Record<string, unknown>).updated_at) : undefined;
+      await putCachedResponse({ key: clean, data, version, savedAt: Date.now() }).catch(() => undefined);
+    }
+    return data as T;
+  };
+
+  if (isOffline()) {
+    if (canCache) {
+      const cached = await getCachedResponse(clean).catch(() => undefined);
+      if (cached) return cached.data as T;
+    }
+    if (canQueue) {
+      const cached = await getCachedResponse(getPath(clean)).catch(() => undefined);
+      return (await queueOfflineMutation(clean, method, body, cached?.data)) as T;
+    }
   }
 
-  const res = await fetch(`/admin-api/${path.replace(/^\/|\/$/g, "")}`, init);
-  if (res.status === 401) {
-    window.dispatchEvent(new Event("admin:session-expired")); // the dashboard shows a sign-in dialog
-    throw new ApiError(401, "Your session ended. Sign in again.");
+  try {
+    return await fromNetwork();
+  } catch (error) {
+    if (!canUseOffline(error)) throw error;
+    if (canCache) {
+      const cached = await getCachedResponse(clean).catch(() => undefined);
+      if (cached) return cached.data as T;
+    }
+    if (canQueue) {
+      const cached = await getCachedResponse(getPath(clean)).catch(() => undefined);
+      const queued = await queueOfflineMutation(clean, method, body, cached?.data);
+      return queued as T;
+    }
+    throw error;
   }
-  if (res.status === 204) return undefined as T;
-  const data = await res.json().catch(() => null);
-  if (!res.ok) throw parseErrors(res.status, data);
-  return data as T;
 }
 
 export type FormValues = Record<string, unknown>;
