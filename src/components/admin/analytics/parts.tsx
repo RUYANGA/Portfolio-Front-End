@@ -87,7 +87,8 @@ export function BarList({
   total,
   showShare = false,
   small = false,
-  limit,
+  scrollRows,
+  listLabel,
   onSelect,
   active,
   emptyText = "No data yet.",
@@ -96,48 +97,69 @@ export function BarList({
   total?: number;
   showShare?: boolean;
   small?: boolean;
-  limit?: number;
+  scrollRows?: number;
+  listLabel?: string;
   onSelect?: (value: string) => void;
   active?: string;
   emptyText?: string;
 }) {
-  const [all, setAll] = useState(false);
   if (!rows.length) return <p className="an-empty-cell">{emptyText}</p>;
   const max = Math.max(...rows.map((r) => r.value), 1);
   const sum = total || rows.reduce((a, r) => a + r.value, 0) || 1;
-  const shown = limit && !all ? rows.slice(0, limit) : rows;
+  const visibleRows = scrollRows || 0;
+  const scrollable = visibleRows > 0 && rows.length > visibleRows;
+  const list = (
+    <ul className={`an-bars${small ? " is-compact" : ""}`}>
+      {rows.map((r) => {
+        const content = (
+          <>
+            <span className="an-bar" style={{ width: `${(r.value / max) * 100}%` }} aria-hidden="true" />
+            <span className="an-bar-label">{r.label}</span>
+            <span className="an-bar-value">
+              {r.extra && <small>{r.extra}</small>}
+              {compact(r.value)}
+              {showShare && <em>{Math.round((r.value / sum) * 100)}%</em>}
+            </span>
+          </>
+        );
+        return (
+          <li key={r.key} className={active !== undefined && r.filter === active ? "is-active" : undefined}>
+            {onSelect && r.filter !== undefined ? (
+              <button type="button" className="an-bar-row" onClick={() => onSelect(r.filter as string)} title="Filter the dashboard by this">
+                {content}
+              </button>
+            ) : (
+              <div className="an-bar-row">{content}</div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
   return (
     <>
-      <ul className={`an-bars${small ? " is-compact" : ""}`}>
-        {shown.map((r) => {
-          const content = (
-            <>
-              <span className="an-bar" style={{ width: `${(r.value / max) * 100}%` }} aria-hidden="true" />
-              <span className="an-bar-label">{r.label}</span>
-              <span className="an-bar-value">
-                {r.extra && <small>{r.extra}</small>}
-                {compact(r.value)}
-                {showShare && <em>{Math.round((r.value / sum) * 100)}%</em>}
-              </span>
-            </>
-          );
-          return (
-            <li key={r.key} className={active !== undefined && r.filter === active ? "is-active" : undefined}>
-              {onSelect && r.filter !== undefined ? (
-                <button type="button" className="an-bar-row" onClick={() => onSelect(r.filter as string)} title="Filter the dashboard by this">
-                  {content}
-                </button>
-              ) : (
-                <div className="an-bar-row">{content}</div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {limit && rows.length > limit && (
-        <button type="button" className="an-more" onClick={() => setAll((v) => !v)}>
-          {all ? "Show fewer" : `Show all ${rows.length}`}
-        </button>
+      {scrollable ? (
+        <div
+          className="an-bars-scroll"
+          style={{ "--an-scroll-rows": visibleRows } as React.CSSProperties}
+          role="region"
+          aria-label={listLabel ? `${listLabel} list` : "Ranked list"}
+          tabIndex={0}
+        >
+          {list}
+        </div>
+      ) : (
+        list
+      )}
+      {scrollable && (
+        <div className="an-bars-foot">
+          <span>
+            Top {compact(visibleRows)} of {compact(rows.length)}
+          </span>
+          <span className="an-bars-hint" aria-hidden="true">
+            Scroll for more ↓
+          </span>
+        </div>
       )}
     </>
   );
