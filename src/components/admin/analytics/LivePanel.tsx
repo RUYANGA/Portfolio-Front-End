@@ -59,7 +59,7 @@ export default function LivePanel({ status, presence, feed }: { status: LiveStat
           </div>
         </div>
         {presence.pages.length ? (
-          <ul className="an-now">
+          <ul className="an-now" aria-label="People on the site now" tabIndex={0}>
             {presence.pages.map((p, i) => (
               <li key={`${p.path}-${p.since}-${i}`}>
                 <span className="an-flag" title={countryName(p.country)} aria-hidden="true">
@@ -89,7 +89,7 @@ export default function LivePanel({ status, presence, feed }: { status: LiveStat
           </div>
         </div>
         {activity.length ? (
-          <ol className="an-feed" aria-live="polite">
+          <ol className="an-feed" aria-live="polite" aria-label="Live activity" tabIndex={0}>
             {activity.map((e) => {
               const { verb, tone } = describe(e);
               return (

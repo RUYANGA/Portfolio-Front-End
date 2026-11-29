@@ -307,7 +307,6 @@ export default function AnalyticsDashboard() {
           <div className="an-grid an-grid-wide">
             <Card title="Countries" subtitle="Where your visitors are">
               <BarList
-                scrollRows={10}
                 listLabel="Countries"
                 rows={report.countries.map((r) => ({
                   key: r.country || "unknown",
@@ -332,7 +331,6 @@ export default function AnalyticsDashboard() {
             </Card>
             <Card title="Cities" subtitle="Top cities">
               <BarList
-                scrollRows={10}
                 listLabel="Cities"
                 rows={report.cities.map((r) => ({
                   key: `${r.city}-${r.country}`,
@@ -356,7 +354,7 @@ export default function AnalyticsDashboard() {
 
           <div className="an-grid an-grid-wide">
             <Card title="Pages" subtitle="Click a page to see only the visits that included it" actions={<Tabs value={pageTab} options={PAGE_TABS} onChange={setPageTab} label="Page list" />}>
-              <div className="an-table-wrap">
+              <div className="an-table-wrap" role="region" aria-label="Pages table" tabIndex={0}>
                 <table className="an-table">
                   <thead>
                     <tr>
@@ -396,6 +394,7 @@ export default function AnalyticsDashboard() {
             </Card>
             <Card title="Traffic sources" subtitle="Where each visit came from · engagement in brackets">
               <BarList
+                listLabel="Traffic sources"
                 rows={report.sources.map((r) => ({
                   key: r.source,
                   filter: r.source,
@@ -455,6 +454,7 @@ export default function AnalyticsDashboard() {
             </Card>
             <Card title="Browsers">
               <BarList
+                listLabel="Browsers"
                 rows={report.browsers.map((r) => ({ key: r.browser, filter: r.browser, label: r.browser, value: r.visitors }))}
                 total={t.visitors}
                 showShare
@@ -465,6 +465,7 @@ export default function AnalyticsDashboard() {
             </Card>
             <Card title="Operating systems">
               <BarList
+                listLabel="Operating systems"
                 rows={report.systems.map((r) => ({ key: r.os, filter: r.os, label: r.os, value: r.visitors }))}
                 total={t.visitors}
                 showShare
@@ -478,6 +479,7 @@ export default function AnalyticsDashboard() {
           <div className="an-grid an-grid-half">
             <Card title="Links clicked" subtitle="Where visitors went when they left the site">
               <BarList
+                listLabel="Links clicked"
                 rows={report.outbound.map((r) => ({
                   key: r.target,
                   label: r.target === "email" ? "✉️ Email" : r.target === "phone" ? "📞 Phone" : r.target,
@@ -489,6 +491,7 @@ export default function AnalyticsDashboard() {
             </Card>
             <Card title="Languages" subtitle="Browser language">
               <BarList
+                listLabel="Languages"
                 rows={report.languages.map((r) => ({ key: r.language, filter: r.language, label: languageName(r.language), value: r.visitors }))}
                 total={t.visitors}
                 showShare

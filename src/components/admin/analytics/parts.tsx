@@ -87,7 +87,6 @@ export function BarList({
   total,
   showShare = false,
   small = false,
-  scrollRows,
   listLabel,
   onSelect,
   active,
@@ -97,7 +96,6 @@ export function BarList({
   total?: number;
   showShare?: boolean;
   small?: boolean;
-  scrollRows?: number;
   listLabel?: string;
   onSelect?: (value: string) => void;
   active?: string;
@@ -106,10 +104,8 @@ export function BarList({
   if (!rows.length) return <p className="an-empty-cell">{emptyText}</p>;
   const max = Math.max(...rows.map((r) => r.value), 1);
   const sum = total || rows.reduce((a, r) => a + r.value, 0) || 1;
-  const visibleRows = scrollRows || 0;
-  const scrollable = visibleRows > 0 && rows.length > visibleRows;
-  const list = (
-    <ul className={`an-bars${small ? " is-compact" : ""}`}>
+  return (
+    <ul className={`an-bars${small ? " is-compact" : ""}`} aria-label={listLabel} tabIndex={listLabel ? 0 : undefined}>
       {rows.map((r) => {
         const content = (
           <>
@@ -135,33 +131,6 @@ export function BarList({
         );
       })}
     </ul>
-  );
-  return (
-    <>
-      {scrollable ? (
-        <div
-          className="an-bars-scroll"
-          style={{ "--an-scroll-rows": visibleRows } as React.CSSProperties}
-          role="region"
-          aria-label={listLabel ? `${listLabel} list` : "Ranked list"}
-          tabIndex={0}
-        >
-          {list}
-        </div>
-      ) : (
-        list
-      )}
-      {scrollable && (
-        <div className="an-bars-foot">
-          <span>
-            Top {compact(visibleRows)} of {compact(rows.length)}
-          </span>
-          <span className="an-bars-hint" aria-hidden="true">
-            Scroll for more ↓
-          </span>
-        </div>
-      )}
-    </>
   );
 }
 
