@@ -307,6 +307,8 @@ export default function AnalyticsDashboard() {
           <div className="an-grid an-grid-wide">
             <Card title="Countries" subtitle="Where your visitors are">
               <BarList
+                scrollRows={10}
+                listLabel="Countries"
                 rows={report.countries.map((r) => ({
                   key: r.country || "unknown",
                   filter: r.country || undefined,
@@ -323,7 +325,6 @@ export default function AnalyticsDashboard() {
                 }))}
                 total={t.visitors}
                 showShare
-                limit={10}
                 onSelect={addFilter("country")}
                 active={filters.country}
                 emptyText="No visits in this period."
@@ -331,6 +332,8 @@ export default function AnalyticsDashboard() {
             </Card>
             <Card title="Cities" subtitle="Top cities">
               <BarList
+                scrollRows={10}
+                listLabel="Cities"
                 rows={report.cities.map((r) => ({
                   key: `${r.city}-${r.country}`,
                   filter: r.city,
@@ -344,7 +347,6 @@ export default function AnalyticsDashboard() {
                   ),
                   value: r.visitors,
                 }))}
-                limit={10}
                 onSelect={addFilter("city")}
                 active={filters.city}
                 emptyText="No city data yet."
