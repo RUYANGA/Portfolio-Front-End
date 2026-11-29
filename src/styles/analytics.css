@@ -429,53 +429,76 @@ button.an-bar-row:focus-visible {
   color: var(--ink-2);
 }
 
-.an-bars-scroll {
-  max-height: calc(var(--an-scroll-rows, 10) * 2.5rem + 0.25rem);
+/* Long lists keep their card size and scroll inside, as on Visit journeys. */
+.an-bars,
+.an-journeys,
+.an-feed,
+.an-now,
+.an-table-wrap {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-right: 0.45rem;
-  margin-right: -0.45rem;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--ink-3) 45%, transparent) transparent;
 }
 
-.an-bars-scroll::-webkit-scrollbar {
+.an-bars::-webkit-scrollbar,
+.an-journeys::-webkit-scrollbar,
+.an-feed::-webkit-scrollbar,
+.an-now::-webkit-scrollbar,
+.an-table-wrap::-webkit-scrollbar {
   width: 7px;
 }
 
-.an-bars-scroll::-webkit-scrollbar-track {
+.an-bars::-webkit-scrollbar-track,
+.an-journeys::-webkit-scrollbar-track,
+.an-feed::-webkit-scrollbar-track,
+.an-now::-webkit-scrollbar-track,
+.an-table-wrap::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.an-bars-scroll::-webkit-scrollbar-thumb {
+.an-bars::-webkit-scrollbar-thumb,
+.an-journeys::-webkit-scrollbar-thumb,
+.an-feed::-webkit-scrollbar-thumb,
+.an-now::-webkit-scrollbar-thumb,
+.an-table-wrap::-webkit-scrollbar-thumb {
   border-radius: 999px;
   background: color-mix(in srgb, var(--ink-3) 45%, transparent);
 }
 
-.an-bars-scroll::-webkit-scrollbar-thumb:hover {
+.an-bars:hover::-webkit-scrollbar-thumb,
+.an-journeys:hover::-webkit-scrollbar-thumb,
+.an-feed:hover::-webkit-scrollbar-thumb,
+.an-now:hover::-webkit-scrollbar-thumb,
+.an-table-wrap:hover::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--ink-2) 65%, transparent);
 }
 
-.an-bars-scroll:focus-visible {
+.an-bars:focus-visible,
+.an-journeys:focus-visible,
+.an-feed:focus-visible,
+.an-now:focus-visible,
+.an-table-wrap:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 8px;
 }
 
-.an-bars-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  margin-top: 0.6rem;
-  font-size: 0.75rem;
-  color: var(--ink-3);
+.an-bars {
+  max-height: 25rem;
 }
 
-.an-bars-hint {
-  font-weight: 600;
-  color: var(--accent-text);
-  white-space: nowrap;
+.an-bars.is-compact {
+  max-height: 20rem;
+}
+
+.an-journeys {
+  max-height: 40rem;
+}
+
+.an-feed,
+.an-now {
+  max-height: 22rem;
 }
 
 /* ---------- Table ---------- */
@@ -516,7 +539,15 @@ button.an-bar-row:focus-visible {
 }
 
 .an-table-wrap {
+  max-height: 26rem;
   overflow-x: auto;
+}
+
+.an-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
 }
 
 .an-page-link {
@@ -1100,8 +1131,6 @@ button.an-split-row:hover {
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 40rem;
-  overflow-y: auto;
 }
 
 .an-journeys > li {

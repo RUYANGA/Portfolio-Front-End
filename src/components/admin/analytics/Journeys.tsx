@@ -23,7 +23,7 @@ export default function Journeys({ sessions }: { sessions: Journey[] }) {
   const [open, setOpen] = useState<number | null>(0);
   if (!sessions.length) return <p className="an-empty-cell">No visits in this period.</p>;
   return (
-    <ul className="an-journeys">
+    <ul className="an-journeys" aria-label="Visit journeys" tabIndex={0}>
       {sessions.map((s, i) => {
         const isOpen = open === i;
         const goals = s.steps.filter((st) => ["cv_download", "contact", "booking"].includes(st.name)).length;
