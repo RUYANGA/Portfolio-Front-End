@@ -50,12 +50,16 @@ async function cacheFirst(request, name, max) {
   const cache = await caches.open(name);
   const hit = await cache.match(request);
   if (hit) return hit;
-  const fresh = await fetch(request);
-  if (fresh.ok) {
-    await cache.put(request, fresh.clone());
-    trim(name, max);
+  try {
+    const fresh = await fetch(request);
+    if (fresh.ok) {
+      await cache.put(request, fresh.clone());
+      trim(name, max);
+    }
+    return fresh;
+  } catch {
+    return Response.error();
   }
-  return fresh;
 }
 
 async function staleWhileRevalidate(request, name, max) {
@@ -118,7 +122,7 @@ self.addEventListener("fetch", (event) => {
 
   if (url.origin === self.location.origin && url.pathname.startsWith("/admin-api/")) {
     const safe = !SENSITIVE.test(url.pathname);
-    event.respondWith(safe ? networkFirst(request, DATA_CACHE, 100) : fetch(request));
+    event.respondWith((safe ? networkFirst(request, DATA_CACHE, 100) : fetch(request)).catch(() => Response.error()));
     return;
   }
 
