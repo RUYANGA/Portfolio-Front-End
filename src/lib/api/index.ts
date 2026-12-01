@@ -1,3 +1,4 @@
+import { unstable_noStore as noStore } from "next/cache";
 import fallbackData from "./fallback.json";
 import type { Lab, Portfolio, Project, ProjectStatus } from "./types";
 
@@ -35,10 +36,11 @@ function fallback(): Portfolio {
 }
 
 export async function getPortfolio(): Promise<Portfolio> {
+  if (process.env.NODE_ENV === "production") noStore();
   try {
     const res = await fetch(`${API_URL}/api/portfolio/`, {
-      next: { revalidate: REVALIDATE_SECONDS },
-      signal: AbortSignal.timeout(5000),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) throw new Error(`API responded ${res.status}`);
     const data = (await res.json()) as Portfolio;
