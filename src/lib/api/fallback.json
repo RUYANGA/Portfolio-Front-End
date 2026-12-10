@@ -464,49 +464,57 @@
       "name": "AWS Certified Cloud Practitioner",
       "issuer": "Amazon Web Services",
       "year": "2026",
-      "credential_url": "https://aws.amazon.com/verification"
+      "credential_url": "https://aws.amazon.com/verification",
+      "image": "/certificates/aws.jpg"
     },
     {
       "name": "Machine Learning Foundations",
       "issuer": "EdTech Solutions",
       "year": "2026",
-      "credential_url": ""
+      "credential_url": "",
+      "image": "/certificates/edtech-ml.jpg"
     },
     {
       "name": "Backend Development with Node.js",
       "issuer": "EdTech Solutions",
       "year": "2026",
-      "credential_url": ""
+      "credential_url": "",
+      "image": "/certificates/edtech-node.jpg"
     },
     {
       "name": "AI Literacy",
       "issuer": "IBM SkillsBuild",
       "year": "2025",
-      "credential_url": ""
+      "credential_url": "",
+      "image": "/certificates/ibm.jpg"
     },
     {
       "name": "Introduction to Cybersecurity",
       "issuer": "Cisco Networking Academy",
       "year": "2025",
-      "credential_url": ""
+      "credential_url": "",
+      "image": "/certificates/cisco.jpg"
     },
     {
       "name": "JavaScript Algorithms and Data Structures",
       "issuer": "freeCodeCamp",
       "year": "2025",
-      "credential_url": "https://freecodecamp.org/certification/fcc45215ff5-43ea-4b51-9a74-5a71825de1a8/javascript-algorithms-and-data-structures"
+      "credential_url": "https://freecodecamp.org/certification/fcc45215ff5-43ea-4b51-9a74-5a71825de1a8/javascript-algorithms-and-data-structures",
+      "image": "/certificates/fcc.jpg"
     },
     {
       "name": "Pro JavaScript Backend Developer",
       "issuer": "Udemy · iNeuron Intelligence",
       "year": "2024",
-      "credential_url": "https://ude.my/UC-bf13b9b1-7dd3-4dc6-89bf-9d417e7afc71"
+      "credential_url": "https://ude.my/UC-bf13b9b1-7dd3-4dc6-89bf-9d417e7afc71",
+      "image": "/certificates/udemy.jpg"
     },
     {
       "name": "AI Career Essentials",
       "issuer": "ALX",
       "year": "2024",
-      "credential_url": "https://intranet.alxswe.com/certificates/5LspmcrB32"
+      "credential_url": "https://intranet.alxswe.com/certificates/5LspmcrB32",
+      "image": "/certificates/alx.jpg"
     }
   ],
   "contact_subjects": [

@@ -18,13 +18,13 @@ function fallback(): Portfolio {
   const d = fallbackData as unknown as {
     profile: Omit<Portfolio["profile"], "photo" | "cv_file">;
     projects: Omit<Project, "status_label" | "repo_url" | "cover_image">[];
-    certifications: Omit<Portfolio["certifications"][number], "image">[];
+    certifications: (Omit<Portfolio["certifications"][number], "image"> & { image?: string })[];
     labs?: Omit<Lab, "diagram">[];
   } & Omit<Portfolio, "profile" | "projects" | "certifications" | "labs">;
   return {
     ...d,
     profile: { ...d.profile, photo: null, cv_file: null },
-    certifications: d.certifications.map((c) => ({ ...c, image: null })),
+    certifications: d.certifications.map((c) => ({ ...c, image: c.image || null })),
     labs: (d.labs ?? []).map((l) => ({ ...l, diagram: null })),
     projects: d.projects.map((p) => ({
       ...p,
