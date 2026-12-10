@@ -78,6 +78,8 @@ export type Certification = {
   year: string;
   credential_url: string;
   image: string | null;
+  /* Bundled copy of the picture, used when the API's image can't be loaded. */
+  fallback_image?: string | null;
 };
 
 export type Portfolio = {
