@@ -35,6 +35,19 @@ function fallback(): Portfolio {
   };
 }
 
+/** Bundled certificate pictures by name, so the site can still show one if the API's media file is missing. */
+function withBundledImages(data: Portfolio): Portfolio {
+  const bundled = new Map(fallback().certifications.map((c) => [c.name, c.image]));
+  return {
+    ...data,
+    certifications: data.certifications.map((c) => ({
+      ...c,
+      image: c.image || bundled.get(c.name) || null,
+      fallback_image: bundled.get(c.name) || null,
+    })),
+  };
+}
+
 export async function getPortfolio(): Promise<Portfolio> {
   if (process.env.NODE_ENV === "production") noStore();
   try {
@@ -45,7 +58,7 @@ export async function getPortfolio(): Promise<Portfolio> {
     if (!res.ok) throw new Error(`API responded ${res.status}`);
     const data = (await res.json()) as Portfolio;
     if (!data.profile) throw new Error("API has no profile yet");
-    return data;
+    return withBundledImages(data);
   } catch (error) {
     console.warn(`[portfolio] Using bundled content: ${(error as Error).message}`);
     return fallback();
