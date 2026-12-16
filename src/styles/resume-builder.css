@@ -534,3 +534,13 @@
     min-height: 40px;
   }
 }
+
+/* Draft / Live switch in the preview bar. */
+.cv-preview-switch {
+  flex-shrink: 0;
+}
+
+.cv-preview-switch button {
+  padding: 0.2rem 0.65rem;
+  font-size: 0.8125rem;
+}

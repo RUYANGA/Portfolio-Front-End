@@ -46,6 +46,8 @@ export default function ResumeBuilder() {
   const [previewing, setPreviewing] = useState(false);
   const [previewError, setPreviewError] = useState("");
   const [tab, setTab] = useState<"edit" | "preview">("edit");
+  /** What the preview pane shows: the builder draft, or the PDF visitors get now. */
+  const [view, setView] = useState<"draft" | "live">("draft");
 
   const [publishOpen, setPublishOpen] = useState(false);
   const [note, setNote] = useState("");
@@ -67,6 +69,8 @@ export default function ResumeBuilder() {
       setContent(data.content);
       savedJson.current = JSON.stringify(data.content);
       setSave("saved");
+      // When the site shows a PDF made elsewhere, open on that rather than the draft.
+      setView(data.live.source === "upload" || data.live.source === "file" ? "live" : "draft");
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Couldn't load your CV.");
     }
@@ -78,6 +82,11 @@ export default function ResumeBuilder() {
 
   const json = useMemo(() => (content ? JSON.stringify(content) : ""), [content]);
   const dirty = !!content && json !== savedJson.current;
+
+  // Editing the draft brings its preview back into view.
+  useEffect(() => {
+    if (dirty) setView("draft");
+  }, [dirty]);
 
   useEffect(() => {
     setUnsavedChanges(dirty);
@@ -216,6 +225,8 @@ export default function ResumeBuilder() {
       form.append("note", uploadNote);
       const data = await adminFetch<CvState>("resume/upload/", { method: "POST", body: form });
       setState((s) => ({ ...data, content: s ? s.content : data.content }));
+      setView("live");
+      setTab("preview");
       setUploadOpen(false);
       toast(`Uploaded. Visitors now get your PDF (version ${data.live.version}).`);
     } catch (e) {
@@ -236,6 +247,7 @@ export default function ResumeBuilder() {
     try {
       const data = await adminFetch<CvState>(`resume/versions/${v.number}/publish/`, { method: "POST" });
       setState((s) => ({ ...data, content: s ? s.content : data.content }));
+      setView(data.live.source === "builder" ? "draft" : "live");
       toast(`Version ${v.number} is now your CV on the site.`);
     } catch (e) {
       toast((e as ApiError).message, "error");
@@ -272,6 +284,8 @@ export default function ResumeBuilder() {
 
   const unpublished = state.unpublished || dirty;
   const fileName = `${content.basics.name.replace(/[^A-Za-z0-9]+/g, "_") || "CV"}_CV.pdf`;
+  const liveUrl = state.live.url;
+  const showLive = view === "live" && !!liveUrl;
   const title = (key: TitledKey) => content.titles[key] ?? "";
 
   const sectionBody: Record<SectionKey, React.ReactNode> = {
@@ -536,18 +550,43 @@ export default function ResumeBuilder() {
 
         <aside className="cv-preview" aria-label="PDF preview">
           <div className="cv-preview-bar">
-            <strong>Preview</strong>
+            {liveUrl ? (
+              <div className="adm-segmented cv-preview-switch" role="tablist" aria-label="Preview">
+                <button type="button" role="tab" aria-selected={!showLive} onClick={() => setView("draft")}>
+                  Draft
+                </button>
+                <button type="button" role="tab" aria-selected={showLive} onClick={() => setView("live")}>
+                  Live{state.live.version ? ` v${state.live.version}` : ""}
+                </button>
+              </div>
+            ) : (
+              <strong>Preview</strong>
+            )}
             <span className="cv-preview-state">
-              {previewing ? "Updating…" : previewError ? <span className="cv-preview-error">{previewError}</span> : "Exactly what will be published"}
+              {showLive
+                ? state.live.source === "builder"
+                  ? "The CV visitors get now"
+                  : "Your uploaded PDF, as visitors get it"
+                : previewing
+                  ? "Updating…"
+                  : previewError
+                    ? <span className="cv-preview-error">{previewError}</span>
+                    : "Exactly what will be published"}
             </span>
-            {preview && (
-              <a href={preview} target="_blank" rel="noreferrer" className="cv-text-btn">
+            {(showLive ? liveUrl : preview) && (
+              <a href={(showLive ? liveUrl : preview) as string} target="_blank" rel="noreferrer" className="cv-text-btn">
                 Open <ArrowUpRight size={13} />
               </a>
             )}
           </div>
-          <div className={`cv-paper${previewing ? " is-busy" : ""}`}>
-            {preview ? <iframe src={`${preview}#toolbar=0&navpanes=0&view=FitH`} title="CV preview" /> : <p className="adm-loading">Rendering preview…</p>}
+          <div className={`cv-paper${previewing && !showLive ? " is-busy" : ""}`}>
+            {showLive ? (
+              <iframe key={liveUrl} src={`${liveUrl}#toolbar=0&navpanes=0&view=FitH`} title="Live CV" />
+            ) : preview ? (
+              <iframe src={`${preview}#toolbar=0&navpanes=0&view=FitH`} title="CV preview" />
+            ) : (
+              <p className="adm-loading">Rendering preview…</p>
+            )}
           </div>
         </aside>
       </div>
