@@ -35,12 +35,26 @@ export type CvContent = {
   titles: Partial<Record<TitledKey, string>>;
 };
 
-export type Version = { number: number; note: string; created_at: string; url: string; live: boolean };
+export type Version = {
+  number: number;
+  /** "builder": published from the editor; "upload": a PDF uploaded from the computer. */
+  source: "builder" | "upload";
+  note: string;
+  original_name: string;
+  size: number | null;
+  created_at: string;
+  url: string;
+  live: boolean;
+};
 export type CvState = {
   content: CvContent;
   saved_at: string | null;
+  /** The draft differs from the last CV published from the editor. */
   unpublished: boolean;
-  live: { source: "builder" | "upload" | "none"; version: number | null; url: string | null };
+  /** "file": a PDF attached outside the history (e.g. the seed). */
+  live: { source: "builder" | "upload" | "file" | "none"; version: number | null; url: string | null };
+  /** Largest PDF the server accepts, in bytes. */
+  upload_limit: number;
   versions: Version[];
 };
 

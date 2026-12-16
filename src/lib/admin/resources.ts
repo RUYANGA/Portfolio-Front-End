@@ -319,11 +319,8 @@ export const PROFILE_SECTIONS: Section[] = [
     ],
   },
   {
-    title: "Photo and résumé",
-    fields: [
-      { name: "photo", label: "Profile photo", type: "image", half: true },
-      { name: "cv_file", label: "Résumé (PDF)", type: "file", accept: "application/pdf", half: true, help: "Downloaded from the Résumé buttons." },
-    ],
+    title: "Photo",
+    fields: [{ name: "photo", label: "Profile photo", type: "image", help: "Your résumé is managed on the CV page: build it there or upload a PDF." }],
   },
   {
     title: "Availability",

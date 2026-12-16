@@ -6,13 +6,27 @@ import { AlertCircle, ArrowUpRight, Check, ChevronDown, ChevronUp, Clock, Downlo
 import { adminFetch, ApiError } from "@/lib/admin/client";
 import { useFeedback } from "./Feedback";
 import { Bullets, Entries, Field, GrowingText } from "./resume/fields";
-import { EMPTY, SECTION_META, type CvContent, type CvState, type SectionKey, type TitledKey } from "./resume/types";
+import { EMPTY, SECTION_META, type CvContent, type CvState, type SectionKey, type TitledKey, type Version } from "./resume/types";
 
 const AUTOSAVE_MS = 1200;
 const PREVIEW_MS = 600;
 const IMPORTABLE: SectionKey[] = ["skills", "experience", "projects", "education", "certifications"];
 
 type SaveState = "saved" | "saving" | "dirty" | "error";
+
+function sizeLabel(bytes: number) {
+  return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, "")} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+/** Same checks as the server, so a wrong file is caught before it's sent. */
+async function checkPdf(file: File, limit: number): Promise<string> {
+  if (!file.name.toLowerCase().endsWith(".pdf")) return "Only PDF files can be used as your CV. Export it as PDF first.";
+  if (!file.size) return "That file is empty.";
+  if (file.size > limit) return `That PDF is ${sizeLabel(file.size)}. The limit is ${sizeLabel(limit)}; export it smaller.`;
+  const head = new TextDecoder("latin1").decode(await file.slice(0, 1024).arrayBuffer());
+  if (!head.includes("%PDF-")) return "That file isn't a valid PDF. Export your CV as PDF and try again.";
+  return "";
+}
 
 function when(iso: string) {
   return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -37,6 +51,14 @@ export default function ResumeBuilder() {
   const [note, setNote] = useState("");
   const [publishing, setPublishing] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploadNote, setUploadNote] = useState("");
+  const [uploadError, setUploadError] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -167,6 +189,56 @@ export default function ResumeBuilder() {
       toast((e as ApiError).message, "error");
     } finally {
       setPublishing(false);
+    }
+  }
+
+  function openUpload() {
+    setUploadFile(null);
+    setUploadNote("");
+    setUploadError("");
+    setUploadOpen(true);
+  }
+
+  async function chooseFile(file: File | undefined) {
+    if (!file || !state) return;
+    const problem = await checkPdf(file, state.upload_limit);
+    setUploadError(problem);
+    setUploadFile(problem ? null : file);
+  }
+
+  async function uploadPdf() {
+    if (!uploadFile) return;
+    setUploading(true);
+    setUploadError("");
+    try {
+      const form = new FormData();
+      form.append("file", uploadFile);
+      form.append("note", uploadNote);
+      const data = await adminFetch<CvState>("resume/upload/", { method: "POST", body: form });
+      setState((s) => ({ ...data, content: s ? s.content : data.content }));
+      setUploadOpen(false);
+      toast(`Uploaded. Visitors now get your PDF (version ${data.live.version}).`);
+    } catch (e) {
+      const err = e as ApiError;
+      setUploadError(err.fields?.file || err.message || "Couldn't upload the PDF.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function makeLive(v: Version) {
+    const ok = await confirm({
+      title: `Show version ${v.number} on the site?`,
+      message: "Visitors get this PDF immediately. Nothing is deleted; you can switch back at any time.",
+      confirmLabel: "Make live",
+    });
+    if (!ok) return;
+    try {
+      const data = await adminFetch<CvState>(`resume/versions/${v.number}/publish/`, { method: "POST" });
+      setState((s) => ({ ...data, content: s ? s.content : data.content }));
+      toast(`Version ${v.number} is now your CV on the site.`);
+    } catch (e) {
+      toast((e as ApiError).message, "error");
     }
   }
 
@@ -326,7 +398,10 @@ export default function ResumeBuilder() {
         <div>
           <p className="adm-eyebrow">Content</p>
           <h1>CV</h1>
-          <p>Edit your CV section by section. The preview is the exact PDF; publish to make it the résumé visitors view and download.</p>
+          <p>
+            Edit your CV section by section and publish it, or upload a PDF you made elsewhere. Either way, it becomes the résumé visitors view and download, and
+            every version is kept in History.
+          </p>
         </div>
         <div className="adm-page-actions">
           <button type="button" className="button button-secondary button-sm" onClick={() => setHistoryOpen(true)}>
@@ -337,6 +412,9 @@ export default function ResumeBuilder() {
               <Download size={15} /> Download draft
             </a>
           )}
+          <button type="button" className="button button-secondary button-sm" onClick={openUpload}>
+            <FileText size={15} /> Upload PDF
+          </button>
           <button type="button" className="button button-primary button-sm" onClick={() => setPublishOpen(true)} disabled={!unpublished || save === "error"}>
             <Upload size={15} /> Publish
           </button>
@@ -346,8 +424,9 @@ export default function ResumeBuilder() {
       <div className="cv-statusbar" aria-live="polite">
         <span className={`cv-live is-${state.live.source}`}>
           <span className="cv-live-dot" aria-hidden="true" />
-          {state.live.source === "builder" && <>Live on the site: version {state.live.version}</>}
-          {state.live.source === "upload" && <>Live on the site: a PDF uploaded under Profile</>}
+          {state.live.source === "builder" && <>Live on the site: version {state.live.version}, built here</>}
+          {state.live.source === "upload" && <>Live on the site: version {state.live.version}, your uploaded PDF</>}
+          {state.live.source === "file" && <>Live on the site: a PDF added outside the history</>}
           {state.live.source === "none" && <>No CV on the site yet</>}
           {state.live.url && (
             <a href={state.live.url} target="_blank" rel="noreferrer" className="cv-live-link">
@@ -495,12 +574,96 @@ export default function ResumeBuilder() {
           </label>
           <input id="cv-note" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Added AmaliTech role, updated summary" />
         </div>
-        {state.live.source === "upload" && (
-          <p className="adm-help cv-note">The PDF you uploaded under Profile is replaced on the site. It isn&apos;t deleted.</p>
+        {(state.live.source === "upload" || state.live.source === "file") && (
+          <p className="adm-help cv-note">This replaces the uploaded PDF on the site. It stays in History, so you can switch back.</p>
         )}
       </Modal>
 
-      <Modal open={historyOpen} onClose={() => setHistoryOpen(false)} title="Published versions" description="Every publish is kept. Open any version, or load it back into the editor." size="lg">
+      <Modal
+        open={uploadOpen}
+        onClose={() => !uploading && setUploadOpen(false)}
+        title="Upload your CV"
+        description="Use a PDF made in Word, Google Docs, Canva or anywhere else. It replaces the résumé visitors download; earlier versions stay in History."
+        footer={
+          <>
+            <button type="button" className="button button-secondary button-sm" onClick={() => setUploadOpen(false)} disabled={uploading}>
+              Cancel
+            </button>
+            <button type="button" className="button button-primary button-sm" onClick={uploadPdf} disabled={!uploadFile || uploading}>
+              <Upload size={15} /> {uploading ? "Uploading…" : `Upload as version ${(state.versions[0]?.number ?? 0) + 1}`}
+            </button>
+          </>
+        }
+      >
+        <input
+          ref={fileInput}
+          type="file"
+          accept="application/pdf,.pdf"
+          hidden
+          onChange={(e) => {
+            chooseFile(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+        <div
+          className={`adm-file cv-upload${dragging ? " is-dragging" : ""}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            chooseFile(e.dataTransfer.files?.[0]);
+          }}
+        >
+          {uploadFile ? (
+            <div className="adm-file-current">
+              <span className="adm-file-icon">
+                <FileText size={22} />
+              </span>
+              <div className="adm-file-meta">
+                <strong>{uploadFile.name}</strong>
+                <span>{sizeLabel(uploadFile.size)} · ready to upload</span>
+                <div className="adm-file-actions">
+                  <button type="button" className="button button-secondary button-sm" onClick={() => fileInput.current?.click()} disabled={uploading}>
+                    <Upload size={14} /> Choose another
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="adm-dropzone" onClick={() => fileInput.current?.click()}>
+              <Upload size={20} />
+              <span>
+                <strong>Choose a PDF</strong> or drag it here
+              </span>
+              <small>PDF only, up to {sizeLabel(state.upload_limit)}</small>
+            </button>
+          )}
+        </div>
+        {uploadError && (
+          <p className="adm-alert is-error cv-note" role="alert">
+            <AlertCircle size={16} /> {uploadError}
+          </p>
+        )}
+        <div className="adm-field cv-note">
+          <label className="adm-label" htmlFor="cv-upload-note">
+            What changed? <span className="adm-muted">(optional, for your history)</span>
+          </label>
+          <input id="cv-upload-note" value={uploadNote} maxLength={200} onChange={(e) => setUploadNote(e.target.value)} placeholder="New design, added AWS certification" />
+        </div>
+        <p className="adm-help cv-note">Visitors download it as {fileName}. Your draft in the editor isn&apos;t changed.</p>
+      </Modal>
+
+      <Modal
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        title="CV versions"
+        description="Every publish and upload is kept. Open any version, make it live again, or load a built one back into the editor."
+        size="lg"
+      >
         {state.versions.length ? (
           <ul className="cv-history">
             {state.versions.map((v) => (
@@ -508,21 +671,34 @@ export default function ResumeBuilder() {
                 <span className="cv-history-num">v{v.number}</span>
                 <span className="cv-history-main">
                   <strong>
-                    {v.note || "No description"} {v.live && <span className="adm-badge is-live">Live</span>}
+                    {v.note || (v.source === "upload" ? v.original_name || "Uploaded PDF" : "No description")}{" "}
+                    <span className="adm-badge">{v.source === "upload" ? "Uploaded" : "Built here"}</span>
+                    {v.live && <span className="adm-badge is-live">Live</span>}
                   </strong>
-                  <small>{when(v.created_at)}</small>
+                  <small>
+                    {when(v.created_at)}
+                    {v.source === "upload" && v.note && v.original_name ? ` · ${v.original_name}` : ""}
+                    {v.size ? ` · ${sizeLabel(v.size)}` : ""}
+                  </small>
                 </span>
                 <a className="button button-secondary button-sm" href={v.url} target="_blank" rel="noreferrer">
                   Open PDF
                 </a>
-                <button type="button" className="button button-quiet button-sm" onClick={() => restore(v.number)}>
-                  Load into editor
-                </button>
+                {!v.live && (
+                  <button type="button" className="button button-secondary button-sm" onClick={() => makeLive(v)}>
+                    Make live
+                  </button>
+                )}
+                {v.source === "builder" && (
+                  <button type="button" className="button button-quiet button-sm" onClick={() => restore(v.number)}>
+                    Load into editor
+                  </button>
+                )}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="adm-muted">Nothing published from here yet. Your first publish becomes version 1.</p>
+          <p className="adm-muted">No versions yet. Your first publish or upload becomes version 1.</p>
         )}
       </Modal>
     </div>
