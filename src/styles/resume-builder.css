@@ -37,6 +37,11 @@
 }
 
 .cv-live.is-upload .cv-live-dot {
+  background: var(--live);
+  box-shadow: 0 0 0 3px var(--live-soft);
+}
+
+.cv-live.is-file .cv-live-dot {
   background: #f79009;
 }
 
@@ -426,6 +431,11 @@
 /* ---------- Modals ---------- */
 .cv-note {
   margin-top: 0.75rem;
+}
+
+.cv-upload.is-dragging .adm-dropzone {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .cv-history {
