@@ -135,7 +135,7 @@ export default async function HomePage() {
                 )}
                 {webSocials.map((s) => (
                   <li key={s.label}>
-                    <a href={s.url} target="_blank" rel="noreferrer" aria-label={s.label} className="social-link">
+                    <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label} className="social-link">
                       <SocialIcon label={s.label} url={s.url} size={16} />
                       {s.label}
                     </a>
@@ -165,7 +165,7 @@ export default async function HomePage() {
                 <ul>
                   {live.map((p) => (
                     <li key={p.slug}>
-                      <a href={p.url} target="_blank" rel="noreferrer">
+                      <a href={p.url} target="_blank" rel="noopener noreferrer">
                         <span className="live-dot" aria-hidden="true" />
                         {host(p.url)}
                       </a>
@@ -303,7 +303,7 @@ export default async function HomePage() {
                         {p.status_label}
                       </span>
                       {p.url && (
-                        <a href={p.url} target="_blank" rel="noreferrer" className="case-link">
+                        <a href={p.url} target="_blank" rel="noopener noreferrer" className="case-link">
                           {host(p.url)}
                           <ArrowUpRight size={14} />
                         </a>

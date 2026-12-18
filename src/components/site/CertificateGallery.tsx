@@ -84,7 +84,7 @@ export default function CertificateGallery({ items }: { items: Certification[] }
                 <div className="cert-foot">
                   {c.year && <span className="cert-year">Issued {c.year}</span>}
                   {c.credential_url ? (
-                    <a className="cert-verify" href={c.credential_url} target="_blank" rel="noreferrer">
+                    <a className="cert-verify" href={c.credential_url} target="_blank" rel="noopener noreferrer">
                       <Shield size={14} />
                       Verify
                       <span className="visually-hidden"> {c.name} credential (opens in a new tab)</span>
@@ -143,12 +143,12 @@ export default function CertificateGallery({ items }: { items: Certification[] }
                 <span />
               )}
               <span className="cert-dialog-actions">
-                <a className="button button-secondary button-sm" href={currentSrc} target="_blank" rel="noreferrer">
+                <a className="button button-secondary button-sm" href={currentSrc} target="_blank" rel="noopener noreferrer">
                   Full size
                   <ArrowUpRight size={14} />
                 </a>
                 {current.credential_url && (
-                  <a className="button button-primary button-sm" href={current.credential_url} target="_blank" rel="noreferrer">
+                  <a className="button button-primary button-sm" href={current.credential_url} target="_blank" rel="noopener noreferrer">
                     <Shield size={14} />
                     Verify credential
                   </a>

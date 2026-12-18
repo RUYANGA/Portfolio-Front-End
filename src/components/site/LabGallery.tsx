@@ -84,7 +84,7 @@ export default function LabGallery({ labs }: { labs: Lab[] }) {
         size="xl"
         footer={
           open?.repo_url ? (
-            <a className="button button-primary" href={open.repo_url} target="_blank" rel="noreferrer">
+            <a className="button button-primary" href={open.repo_url} target="_blank" rel="noopener noreferrer">
               <GitHub size={16} />
               View templates & docs
               <ArrowUpRight size={14} />
@@ -95,7 +95,7 @@ export default function LabGallery({ labs }: { labs: Lab[] }) {
         {open && (
           <div className="lab-detail">
             {open.diagram && (
-              <a className="lab-detail-diagram" href={open.diagram} target="_blank" rel="noreferrer" title="Open the diagram full size in a new tab">
+              <a className="lab-detail-diagram" href={open.diagram} target="_blank" rel="noopener noreferrer" title="Open the diagram full size in a new tab">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={open.diagram} alt={`Architecture diagram for ${open.title}`} />
                 <span className="lab-zoom">Open full size</span>

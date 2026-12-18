@@ -1,4 +1,5 @@
 import { unstable_noStore as noStore } from "next/cache";
+import { externalUrl } from "@/lib/links";
 import fallbackData from "./fallback.json";
 import type { Lab, Portfolio, Project, ProjectStatus } from "./types";
 
@@ -35,6 +36,17 @@ function fallback(): Portfolio {
   };
 }
 
+/** Every link that came from the admin, with https:// added where it was left out. */
+function withCleanLinks(data: Portfolio): Portfolio {
+  return {
+    ...data,
+    profile: { ...data.profile, socials: data.profile.socials.map((s) => ({ ...s, url: externalUrl(s.url) })) },
+    projects: data.projects.map((p) => ({ ...p, url: externalUrl(p.url), repo_url: externalUrl(p.repo_url) })),
+    labs: (data.labs ?? []).map((l) => ({ ...l, repo_url: externalUrl(l.repo_url) })),
+    certifications: data.certifications.map((c) => ({ ...c, credential_url: externalUrl(c.credential_url) })),
+  };
+}
+
 /** Bundled certificate pictures by name, so the site can still show one if the API's media file is missing. */
 function withBundledImages(data: Portfolio): Portfolio {
   const bundled = new Map(fallback().certifications.map((c) => [c.name, c.image]));
@@ -58,10 +70,10 @@ export async function getPortfolio(): Promise<Portfolio> {
     if (!res.ok) throw new Error(`API responded ${res.status}`);
     const data = (await res.json()) as Portfolio;
     if (!data.profile) throw new Error("API has no profile yet");
-    return withBundledImages(data);
+    return withCleanLinks(withBundledImages(data));
   } catch (error) {
     console.warn(`[portfolio] Using bundled content: ${(error as Error).message}`);
-    return fallback();
+    return withCleanLinks(fallback());
   }
 }
 

@@ -85,13 +85,13 @@ export default async function ProjectPage({ params }: Params) {
             </p>
             <div className="actions hero-enter" style={{ "--d": "180ms" } as React.CSSProperties}>
               {project.url && (
-                <a className="button button-primary" href={project.url} target="_blank" rel="noreferrer">
+                <a className="button button-primary" href={project.url} target="_blank" rel="noopener noreferrer">
                   Visit live site
                   <ArrowUpRight size={16} />
                 </a>
               )}
               {project.repo_url && (
-                <a className="button button-secondary" href={project.repo_url} target="_blank" rel="noreferrer">
+                <a className="button button-secondary" href={project.repo_url} target="_blank" rel="noopener noreferrer">
                   <GitHub size={16} />
                   Source code
                 </a>
@@ -121,7 +121,7 @@ export default async function ProjectPage({ params }: Params) {
                   <div>
                     <dt>Live site</dt>
                     <dd>
-                      <a href={project.url} target="_blank" rel="noreferrer">
+                      <a href={project.url} target="_blank" rel="noopener noreferrer">
                         {project.url.replace(/^https?:\/\//, "").replace(/\/$/, "")}
                       </a>
                     </dd>
