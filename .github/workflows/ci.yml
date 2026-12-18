@@ -39,7 +39,7 @@ jobs:
       # Checks every link on ruyanga.com, so a broken one (like a LinkedIn URL saved
       # without https://) fails CI instead of reaching visitors.
       # Excluded hosts work in a browser but refuse GitHub's runners:
-      # graduation.ur.ac.rw refuses the connection, Udemy (ude.my) answers 403 to bots.
+      # University of Rwanda servers (*.ur.ac.rw) refuse them on and off, Udemy answers 403 to bots.
       - uses: lycheeverse/lychee-action@v2
         with:
           args: >-
@@ -47,6 +47,6 @@ jobs:
             --accept 200,201,204,206,301,302,308,429,999
             --exclude "linkedin.com/sharing" --exclude "twitter.com/intent"
             --exclude "facebook.com/sharer" --exclude "wa.me"
-            --exclude "graduation.ur.ac.rw" --exclude "ude.my" --exclude "udemy.com"
+            --exclude "ur.ac.rw" --exclude "ude.my" --exclude "udemy.com"
             https://www.ruyanga.com/
           fail: true
