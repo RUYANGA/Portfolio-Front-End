@@ -64,6 +64,9 @@ export default async function HomePage() {
   const webSocials = profile.socials.filter((s) => s.url.startsWith("http"));
   const current = experiences.find((e) => e.is_current) ?? experiences[0];
   const years = profile.years_experience ?? profile.summary.match(/(\d+)\+?\s*years/i)?.[1];
+  // Internships, apprenticeships and training don't count as engineering roles.
+  // TODO: use an employment-type field from the API once it exists, instead of the role title.
+  const engineeringRoles = experiences.filter((e) => !/\b(intern|internship|apprentice|apprenticeship|trainee)\b/i.test(e.role));
   const skillCount = skill_groups.reduce((n, g) => n + g.skills.length, 0);
   const labServices = new Set(labs.flatMap((l) => l.services)).size;
   const labTopics = new Set(labs.map((l) => l.category)).size;
@@ -72,7 +75,7 @@ export default async function HomePage() {
   const stats = [
     years && { value: `${years}+`, label: "Years building production software" },
     { value: String(inProduction.length), label: "Systems running in production" },
-    { value: String(experiences.length), label: "Engineering roles" },
+    { value: String(engineeringRoles.length), label: "Engineering roles" },
     { value: `${skillCount}+`, label: "Technologies in daily use" },
   ].filter(Boolean) as { value: string; label: string }[];
 
