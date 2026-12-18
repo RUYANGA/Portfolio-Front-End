@@ -4,7 +4,8 @@
  * - Handles sign-in (sets the cookie) and sign-out (clears it).
  * - After any successful change, refreshes the public site so edits show immediately.
  */
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { PORTFOLIO_TAG } from "@/lib/api";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { DJANGO_URL, SESSION_COOKIE } from "@/lib/admin/session";
@@ -79,7 +80,10 @@ async function handle(req: NextRequest, { params }: Ctx) {
   const signingOut = path.join("/") === "auth/logout";
   if (res.status === 401 || signingOut) response.cookies.delete(SESSION_COOKIE);
   const previewOnly = path.join("/") === "resume/preview"; // renders a PDF, changes nothing
-  if (MUTATIONS.has(req.method) && res.ok && !signingOut && !previewOnly) revalidatePath("/", "layout");
+  if (MUTATIONS.has(req.method) && res.ok && !signingOut && !previewOnly) {
+    revalidateTag(PORTFOLIO_TAG);
+    revalidatePath("/", "layout");
+  }
   return response;
 }
 

@@ -8,6 +8,7 @@ import ZoomableImage from "@/components/site/ZoomableImage";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Cloud, GitHub } from "@/components/ui/Icons";
 import { DEFAULT_CV_PATH, getLab, getPortfolio, labSlug } from "@/lib/api";
 import { NEW_TAB } from "@/lib/links";
+import ApiImage from "@/components/ui/ApiImage";
 
 type Params = { params: { slug: string } };
 
@@ -76,8 +77,7 @@ export default async function LabPage({ params }: Params) {
           {lab.diagram && (
             <figure className="project-visual lab-figure" data-reveal>
               <ZoomableImage src={lab.diagram} alt={`Architecture diagram for ${lab.title}`} title={lab.title}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={lab.diagram} alt={`Architecture diagram for ${lab.title}`} decoding="async" />
+                <ApiImage src={lab.diagram} alt={`Architecture diagram for ${lab.title}`} width={1600} height={900} sizes="(min-width: 1200px) 1120px, 100vw" priority />
               </ZoomableImage>
               <figcaption>Architecture of the {lab.title.toLowerCase()} lab. Select the diagram to enlarge it.</figcaption>
             </figure>

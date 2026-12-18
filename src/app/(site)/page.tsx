@@ -24,6 +24,7 @@ import ProjectVisual from "@/components/site/ProjectVisual";
 import ResumeButton from "@/components/site/ResumeButton";
 import { TechTags } from "@/components/ui/TechIcon";
 import { DEFAULT_CV_PATH, getPortfolio } from "@/lib/api";
+import ApiImage from "@/components/ui/ApiImage";
 
 const PUBLIC_API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -193,8 +194,7 @@ export default async function HomePage() {
               <aside className="card glance" data-reveal style={delay(100)} aria-label="At a glance">
                 {profile.photo && (
                   <div className="glance-head">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img className="glance-photo" src={profile.photo} alt={profile.name} />
+                    <ApiImage className="glance-photo" src={profile.photo} alt={`Portrait of ${profile.name}`} width={208} height={208} sizes="104px" />
                     <div className="glance-who">
                       <p className="glance-name">{profile.name}</p>
                       <p className="glance-title">{profile.title}</p>
@@ -342,8 +342,13 @@ export default async function HomePage() {
                       >
                         {p.cover_image && (
                           <span className="mini-thumb">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={p.cover_image} alt={`${p.title} screenshot`} decoding="async" />
+                            <ApiImage
+                              src={p.cover_image}
+                              alt={`${p.title} screenshot`}
+                              width={640}
+                              height={360}
+                              sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
+                            />
                           </span>
                         )}
                         <span className="mini-top">

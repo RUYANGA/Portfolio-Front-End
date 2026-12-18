@@ -6,6 +6,7 @@ import type { Lab } from "@/lib/api/types";
 import { labSlug } from "@/lib/api/slug";
 import { track } from "@/lib/analytics";
 import { ArrowRight, Cloud } from "@/components/ui/Icons";
+import ApiImage from "@/components/ui/ApiImage";
 
 /** Cloud lab cards with a topic filter. Each card links to the lab's own page. */
 export default function LabGallery({ labs }: { labs: Lab[] }) {
@@ -45,8 +46,13 @@ export default function LabGallery({ labs }: { labs: Lab[] }) {
             <li key={lab.title} className="card lab-card">
               <Link href={href} className="lab-visual" tabIndex={-1} aria-hidden="true" onClick={() => track("lab_open")}>
                 {lab.diagram ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={lab.diagram} alt={`Architecture diagram: ${lab.title}`} loading="lazy" decoding="async" />
+                  <ApiImage
+                    src={lab.diagram}
+                    alt={`Architecture diagram: ${lab.title}`}
+                    width={640}
+                    height={360}
+                    sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
+                  />
                 ) : (
                   <span className="lab-visual-empty">
                     <Cloud size={30} />

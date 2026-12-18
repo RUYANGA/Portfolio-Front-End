@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Certification } from "@/lib/api/types";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Award, Eye, Shield, XIcon } from "@/components/ui/Icons";
+import ApiImage from "@/components/ui/ApiImage";
 
 /**
  * Picks the picture to show for a certificate: the API's image first, then the bundled copy once
@@ -66,8 +67,14 @@ export default function CertificateGallery({ items }: { items: Certification[] }
             <li key={c.name} className="card cert-card" data-reveal style={{ "--d": `${(i % 4) * 70}ms` } as React.CSSProperties}>
               {src ? (
                 <button type="button" className="cert-thumb" onClick={() => open(i)} aria-label={`View ${c.name} certificate`}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt={`${c.name} certificate issued by ${c.issuer}`} loading="lazy" decoding="async" onError={() => onError(i)} />
+                  <ApiImage
+                    src={src}
+                    alt={`${c.name} certificate issued by ${c.issuer}`}
+                    width={480}
+                    height={360}
+                    sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 90vw"
+                    onError={() => onError(i)}
+                  />
                   <span className="cert-zoom" aria-hidden="true">
                     <Eye size={14} />
                     View certificate

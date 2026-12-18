@@ -61,11 +61,21 @@ function withBundledImages(data: Portfolio): Portfolio {
   };
 }
 
+/** Cache tag for the portfolio data; the admin proxy clears it after every save. */
+export const PORTFOLIO_TAG = "portfolio";
+
+/**
+ * The portfolio from the API, cached for a minute (and cleared instantly after an admin save).
+ *
+ * When the API can't be reached:
+ * - during the build, the bundled copy is used; the page is rebuilt from the API within a minute
+ * - at runtime, the bundled copy is shown but never cached (noStore), so a background refresh
+ *   that fails keeps serving the last good page instead of replacing it with the fallback
+ */
 export async function getPortfolio(): Promise<Portfolio> {
-  if (process.env.NODE_ENV === "production") noStore();
   try {
     const res = await fetch(`${API_URL}/api/portfolio/`, {
-      cache: "no-store",
+      next: { revalidate: REVALIDATE_SECONDS, tags: [PORTFOLIO_TAG] },
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) throw new Error(`API responded ${res.status}`);
@@ -74,6 +84,7 @@ export async function getPortfolio(): Promise<Portfolio> {
     return withCleanLinks(withBundledImages(data));
   } catch (error) {
     console.warn(`[portfolio] Using bundled content: ${(error as Error).message}`);
+    if (process.env.NEXT_PHASE !== "phase-production-build") noStore();
     return withCleanLinks(fallback());
   }
 }
