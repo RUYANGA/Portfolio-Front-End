@@ -67,7 +67,7 @@ export default function CertificateGallery({ items }: { items: Certification[] }
               {src ? (
                 <button type="button" className="cert-thumb" onClick={() => open(i)} aria-label={`View ${c.name} certificate`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt="" loading="lazy" decoding="async" onError={() => onError(i)} />
+                  <img src={src} alt={`${c.name} certificate issued by ${c.issuer}`} loading="lazy" decoding="async" onError={() => onError(i)} />
                   <span className="cert-zoom" aria-hidden="true">
                     <Eye size={14} />
                     View certificate
