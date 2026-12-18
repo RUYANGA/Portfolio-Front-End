@@ -1,6 +1,7 @@
 import { unstable_noStore as noStore } from "next/cache";
 import { externalUrl } from "@/lib/links";
 import fallbackData from "./fallback.json";
+import { labSlug } from "./slug";
 import type { Lab, Portfolio, Project, ProjectStatus } from "./types";
 
 const API_URL = (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
@@ -82,4 +83,11 @@ export async function getProject(slug: string): Promise<Project | undefined> {
   return projects.find((p) => p.slug === slug);
 }
 
+export { labSlug };
+
 export const DEFAULT_CV_PATH = "/Merci_Ruyanga_CV.pdf";
+
+export async function getLab(slug: string): Promise<Lab | undefined> {
+  const { labs = [] } = await getPortfolio();
+  return labs.find((l) => labSlug(l) === slug);
+}
