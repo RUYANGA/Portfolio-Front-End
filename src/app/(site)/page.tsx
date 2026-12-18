@@ -471,9 +471,8 @@ export default async function HomePage() {
                       <Mail size={18} />
                     </span>
                     <span className="contact-emails">
-                      <span className="contact-label">{profile.secondary_email ? "Email addresses" : "Email"}</span>
+                      <span className="contact-label">Email</span>
                       <CopyEmail email={profile.email} />
-                      {profile.secondary_email && profile.secondary_email !== profile.email && <CopyEmail email={profile.secondary_email} />}
                     </span>
                   </li>
                   {profile.phone && (

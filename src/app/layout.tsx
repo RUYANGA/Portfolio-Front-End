@@ -16,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { profile, skill_groups } = await getPortfolio();
   const title = `${profile.name} | ${profile.title}`;
   const description = profile.meta_description || profile.summary.split(". ")[0];
+  // One entry per keyword, ignoring case ("Backend Engineer" is both the title and a keyword).
   const keywords = [
     profile.name,
     profile.title,
@@ -24,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
     "Machine learning",
     `Software engineer ${profile.location}`,
     ...skill_groups.flatMap((g) => g.skills).slice(0, 20),
-  ];
+  ].filter((k, i, all) => all.findIndex((x) => x.toLowerCase() === k.toLowerCase()) === i);
   return {
     metadataBase: new URL(siteUrl),
     title: { default: title, template: `%s | ${profile.name}` },
@@ -75,9 +76,6 @@ async function structuredData() {
       url: siteUrl,
       image: profile.photo || `${siteUrl}/opengraph-image`,
       email: profile.email ? `mailto:${profile.email}` : undefined,
-      contactPoint: profile.secondary_email
-        ? [{ "@type": "ContactPoint", contactType: "general enquiries", email: profile.secondary_email }]
-        : undefined,
       address: profile.location ? { "@type": "PostalAddress", addressLocality: profile.location } : undefined,
       sameAs,
       knowsAbout: skill_groups.flatMap((g) => g.skills).slice(0, 30),

@@ -31,7 +31,7 @@
     "projects_intro": "Systems built for real users. Each one covers the problem and how I solved it.",
     "skills_intro": "The languages, frameworks, and infrastructure I use to design, build, and run production systems.",
     "contact_heading": "Let’s build something reliable",
-    "contact_intro": "Hiring for a backend or full-stack role, or have a system that needs building? I usually reply within two working days.",
+    "contact_intro": "Hiring for a backend or full-stack role, or have a system that needs building? I usually reply within 24 hours.",
     "meta_description": "Backend engineer in Kigali building production systems with Python, Django, NestJS, PostgreSQL, Kafka, and AWS."
   },
   "skill_groups": [
