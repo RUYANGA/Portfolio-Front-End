@@ -93,6 +93,19 @@ export const Clock = (p: IconProps) => (
   </Svg>
 );
 
+export const Calendar = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <path d="M16 2v4M8 2v4M3 10h18" />
+  </Svg>
+);
+
+export const Quote = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 21c3 0 7-1 7-8V5H3v8h4c0 3-2 4-4 4zM14 21c3 0 7-1 7-8V5h-7v8h4c0 3-2 4-4 4z" />
+  </Svg>
+);
+
 export const Sun = (p: IconProps) => (
   <Svg {...p}>
     <circle cx="12" cy="12" r="4" />

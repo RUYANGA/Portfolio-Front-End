@@ -1,10 +1,16 @@
 import type { Metadata, Viewport } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import Analytics from "@/components/site/Analytics";
 import OfflineNotice from "@/components/site/OfflineNotice";
 import RevealObserver from "@/components/site/RevealObserver";
 import ServiceWorker from "@/components/site/ServiceWorker";
 import { getPortfolio } from "@/lib/api";
 import "@/styles/globals.css";
+
+// Self-hosted by Next.js at build time: no request to Google, no render-blocking stylesheet,
+// and size-adjusted fallbacks so text doesn't shift when the font arrives.
+const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
+const mono = JetBrains_Mono({ subsets: ["latin"], display: "swap", weight: ["400", "500", "600"], variable: "--font-jetbrains" });
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 
@@ -16,6 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { profile, skill_groups } = await getPortfolio();
   const title = `${profile.name} | ${profile.title}`;
   const description = profile.meta_description || profile.summary.split(". ")[0];
+  // One entry per keyword, ignoring case ("Backend Engineer" is both the title and a keyword).
   const keywords = [
     profile.name,
     profile.title,
@@ -24,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
     "Machine learning",
     `Software engineer ${profile.location}`,
     ...skill_groups.flatMap((g) => g.skills).slice(0, 20),
-  ];
+  ].filter((k, i, all) => all.findIndex((x) => x.toLowerCase() === k.toLowerCase()) === i);
   return {
     metadataBase: new URL(siteUrl),
     title: { default: title, template: `%s | ${profile.name}` },
@@ -75,9 +82,6 @@ async function structuredData() {
       url: siteUrl,
       image: profile.photo || `${siteUrl}/opengraph-image`,
       email: profile.email ? `mailto:${profile.email}` : undefined,
-      contactPoint: profile.secondary_email
-        ? [{ "@type": "ContactPoint", contactType: "general enquiries", email: profile.secondary_email }]
-        : undefined,
       address: profile.location ? { "@type": "PostalAddress", addressLocality: profile.location } : undefined,
       sameAs,
       knowsAbout: skill_groups.flatMap((g) => g.skills).slice(0, 30),
@@ -111,16 +115,10 @@ const themeScript = `document.documentElement.classList.add("js");try{var t=loca
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const jsonLd = await structuredData();
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=JetBrains+Mono:wght@400;500;600&display=swap"
-        />
       </head>
       <body>
         <a href="#main" className="skip-link">

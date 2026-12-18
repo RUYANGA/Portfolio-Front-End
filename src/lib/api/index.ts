@@ -1,5 +1,7 @@
 import { unstable_noStore as noStore } from "next/cache";
+import { externalUrl } from "@/lib/links";
 import fallbackData from "./fallback.json";
+import { labSlug } from "./slug";
 import type { Lab, Portfolio, Project, ProjectStatus } from "./types";
 
 const API_URL = (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
@@ -35,6 +37,18 @@ function fallback(): Portfolio {
   };
 }
 
+/** Every link that came from the admin, with https:// added where it was left out. */
+function withCleanLinks(data: Portfolio): Portfolio {
+  return {
+    ...data,
+    profile: { ...data.profile, socials: data.profile.socials.map((s) => ({ ...s, url: externalUrl(s.url) })) },
+    projects: data.projects.map((p) => ({ ...p, url: externalUrl(p.url), repo_url: externalUrl(p.repo_url) })),
+    testimonials: (data.testimonials ?? []).map((t) => ({ ...t, linkedin_url: externalUrl(t.linkedin_url) })),
+    labs: (data.labs ?? []).map((l) => ({ ...l, repo_url: externalUrl(l.repo_url) })),
+    certifications: data.certifications.map((c) => ({ ...c, credential_url: externalUrl(c.credential_url) })),
+  };
+}
+
 /** Bundled certificate pictures by name, so the site can still show one if the API's media file is missing. */
 function withBundledImages(data: Portfolio): Portfolio {
   const bundled = new Map(fallback().certifications.map((c) => [c.name, c.image]));
@@ -48,20 +62,31 @@ function withBundledImages(data: Portfolio): Portfolio {
   };
 }
 
+/** Cache tag for the portfolio data; the admin proxy clears it after every save. */
+export const PORTFOLIO_TAG = "portfolio";
+
+/**
+ * The portfolio from the API, cached for a minute (and cleared instantly after an admin save).
+ *
+ * When the API can't be reached:
+ * - during the build, the bundled copy is used; the page is rebuilt from the API within a minute
+ * - at runtime, the bundled copy is shown but never cached (noStore), so a background refresh
+ *   that fails keeps serving the last good page instead of replacing it with the fallback
+ */
 export async function getPortfolio(): Promise<Portfolio> {
-  if (process.env.NODE_ENV === "production") noStore();
   try {
     const res = await fetch(`${API_URL}/api/portfolio/`, {
-      cache: "no-store",
+      next: { revalidate: REVALIDATE_SECONDS, tags: [PORTFOLIO_TAG] },
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) throw new Error(`API responded ${res.status}`);
     const data = (await res.json()) as Portfolio;
     if (!data.profile) throw new Error("API has no profile yet");
-    return withBundledImages(data);
+    return withCleanLinks(withBundledImages(data));
   } catch (error) {
     console.warn(`[portfolio] Using bundled content: ${(error as Error).message}`);
-    return fallback();
+    if (process.env.NEXT_PHASE !== "phase-production-build") noStore();
+    return withCleanLinks(fallback());
   }
 }
 
@@ -70,4 +95,11 @@ export async function getProject(slug: string): Promise<Project | undefined> {
   return projects.find((p) => p.slug === slug);
 }
 
+export { labSlug };
+
 export const DEFAULT_CV_PATH = "/Merci_Ruyanga_CV.pdf";
+
+export async function getLab(slug: string): Promise<Lab | undefined> {
+  const { labs = [] } = await getPortfolio();
+  return labs.find((l) => labSlug(l) === slug);
+}

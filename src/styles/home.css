@@ -1,0 +1,556 @@
+/* =========================================================
+   Homepage sections: hero portrait, proof strip, case-study metrics,
+   grouped experience, testimonials, engineering, core stack.
+   Uses the tokens in globals.css only (colours, radius, shadows, --ease).
+   ========================================================= */
+
+/* ---------- Hero ---------- */
+.hero-v2 {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+}
+
+.hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.hero-copy .hero-badges .badge {
+  margin-bottom: 0;
+}
+
+.hero-badges svg {
+  color: var(--ink-3);
+}
+
+.hero-v2 .actions {
+  align-items: center;
+}
+
+.hero-book {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.25rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.hero-book:hover {
+  color: var(--accent-text);
+}
+
+.hero-portrait {
+  position: relative;
+  justify-self: end;
+  width: min(100%, 380px);
+  aspect-ratio: 14 / 17;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+/* Accent frame offset behind the photo. */
+.hero-portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+  pointer-events: none;
+}
+
+.hero-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+.hero-monogram {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: clamp(3rem, 8vw, 5rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--accent-text);
+}
+
+@media (max-width: 960px) {
+  .hero-v2 {
+    grid-template-columns: 1fr;
+  }
+  .hero-portrait {
+    grid-row: 1;
+    justify-self: start;
+    width: 112px;
+    border-radius: 50%;
+    aspect-ratio: 1;
+    box-shadow: var(--shadow-md);
+  }
+  .hero-monogram {
+    font-size: 2.25rem;
+  }
+}
+
+/* ---------- Proof strip ---------- */
+.proof {
+  padding-block: clamp(1.75rem, 4vw, 2.5rem);
+  border-block: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.proof-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 1.5rem clamp(2rem, 5vw, 4rem);
+}
+
+.proof-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.875rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.proof-orgs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  font-size: clamp(1rem, 1.6vw, 1.125rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
+}
+
+.proof-live {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.proof-live a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.proof-live a:hover {
+  border-color: var(--card-hover-border);
+  color: var(--ink);
+}
+
+/* ---------- Case studies ---------- */
+.case-facts {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.case-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 1px;
+  margin-block: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.case-metrics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.875rem 1rem;
+  background: var(--surface);
+}
+
+.case-metrics dd {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.case-metrics dd span {
+  margin-left: 0.1em;
+  font-size: 0.6em;
+  color: var(--ink-3);
+}
+
+.case-metrics dt {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+/* ---------- Experience ---------- */
+.xp {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.xp-head {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-bottom: 1.25rem;
+}
+
+.xp-head .badge {
+  margin-left: auto;
+}
+
+.xp-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 800;
+  font-size: 1.125rem;
+}
+
+.xp-name {
+  font-size: 1.1875rem;
+  letter-spacing: -0.01em;
+}
+
+.xp-where {
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+
+.xp-roles {
+  display: grid;
+  gap: 1.5rem;
+}
+
+/* Several roles at one company: a connecting line down the left. */
+.xp-roles.is-multi {
+  padding-left: 1.25rem;
+  margin-left: 21px;
+  border-left: 2px solid var(--line);
+}
+
+.xp-roles.is-multi .xp-role {
+  position: relative;
+}
+
+.xp-roles.is-multi .xp-role::before {
+  content: "";
+  position: absolute;
+  top: 0.5rem;
+  left: calc(-1.25rem - 6px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+}
+
+.xp-role-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+
+.xp-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.xp-period {
+  margin-left: auto;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.type-tag {
+  padding: 0.1rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.type-tag.is-training {
+  border-style: dashed;
+  color: var(--ink-3);
+}
+
+.xp-summary {
+  margin-top: 0.5rem;
+  color: var(--ink-2);
+}
+
+.xp-role .job-points {
+  margin-top: 0.75rem;
+}
+
+.xp-role .tags {
+  margin-top: 0.875rem;
+}
+
+@media (max-width: 560px) {
+  .xp-period {
+    width: 100%;
+    margin-left: 0;
+  }
+  .xp-roles.is-multi {
+    margin-left: 6px;
+  }
+}
+
+/* ---------- Testimonials ---------- */
+.quotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 1.25rem;
+}
+
+.quote {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.quote-mark {
+  color: var(--accent);
+}
+
+.quote blockquote {
+  margin: 0;
+  flex: 1;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: var(--ink);
+}
+
+.quote-by {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.quote-photo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.quote-by figcaption {
+  display: grid;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.quote-by strong {
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+
+.quote-rel {
+  color: var(--ink-3);
+}
+
+.quote-in {
+  margin-left: auto;
+  padding: 0.5rem;
+  border-radius: 8px;
+  color: var(--ink-3);
+}
+
+.quote-in:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+/* ---------- Engineering ---------- */
+.eng-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 3.5rem);
+  align-items: start;
+}
+
+.eng-intro {
+  font-size: 1.125rem;
+  color: var(--ink-2);
+}
+
+.eng-facts {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.eng-facts li {
+  display: flex;
+  gap: 0.75rem;
+  color: var(--ink-2);
+}
+
+.eng-facts svg {
+  flex: none;
+  margin-top: 0.2rem;
+  color: var(--accent-text);
+}
+
+.eng-facts strong {
+  color: var(--ink);
+}
+
+.eng-links {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.eng-link {
+  display: flex;
+  gap: 0.875rem;
+  padding: 1rem 1.125rem;
+}
+
+.eng-link-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+.eng-link strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.eng-link > span:nth-child(2) {
+  display: grid;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.eng-badge {
+  display: block;
+  margin-top: 1.25rem;
+  height: 20px;
+  width: auto;
+}
+
+@media (max-width: 960px) {
+  .eng-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Skills ---------- */
+.skills-v2 {
+  display: grid;
+  gap: clamp(2rem, 5vw, 3rem);
+}
+
+.core-stack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: 0.75rem;
+}
+
+.core-stack li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  font-weight: 650;
+}
+
+.also {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+
+.also > div {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr;
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.875rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.also dt {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.also dd {
+  color: var(--ink-2);
+}
+
+@media (max-width: 560px) {
+  .also > div {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Development-only placeholders (see components/ui/Todo.tsx) ---------- */
+.todo {
+  display: inline-block;
+  margin-block: 0.5rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px dashed #f79009;
+  border-radius: 6px;
+  background: rgb(247 144 9 / 0.1);
+  color: #b54708;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+:root[data-theme="dark"] .todo {
+  color: #fdb022;
+}

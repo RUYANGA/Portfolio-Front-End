@@ -1,14 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type Token = { cls: "k" | "s" | "l" | "p" | "t"; text: string };
 type Line = Token[];
 
+/**
+ * - snapshot: rendered on the server with the page, so the panel is never empty (no JS, slow API)
+ * - loading:  a request is in flight; the previous body stays, or skeleton lines show
+ * - ok:       a live response from the API
+ * - error:    the API didn't answer; the snapshot is shown with a note
+ */
 type State =
-  | { kind: "loading"; path: string }
+  | { kind: "snapshot"; path: string; lines: Line[] }
+  | { kind: "loading"; path: string; lines: Line[] }
   | { kind: "ok"; path: string; ms: number; lines: Line[] }
-  | { kind: "offline"; path: string; lines: Line[] };
+  | { kind: "error"; path: string; lines: Line[]; reason: string };
+
+const SKELETON = [48, 72, 64, 80, 56, 68, 40];
 
 /**
  * Real endpoints of the Django API, requested in turn: each "Send again" calls the next one,
@@ -75,7 +84,9 @@ export default function LiveApi({ apiUrl, fallback }: { apiUrl: string; fallback
   const [run, setRun] = useState(0);
   const path = ENDPOINTS[run % ENDPOINTS.length];
   const nextPath = ENDPOINTS[(run + 1) % ENDPOINTS.length];
-  const [state, setState] = useState<State>({ kind: "loading", path });
+  // Computed during the server render too, so the first HTML already has a full response in it.
+  const snapshot = useMemo(() => toLines(fallback), [fallback]);
+  const [state, setState] = useState<State>({ kind: "snapshot", path: FALLBACK_PATH, lines: snapshot });
 
   useEffect(() => {
     // Each run owns its request; a newer run or unmounting makes older results ignored.
@@ -83,7 +94,8 @@ export default function LiveApi({ apiUrl, fallback }: { apiUrl: string; fallback
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 6000);
     const started = performance.now();
-    setState({ kind: "loading", path });
+    // The first request keeps the snapshot on screen; later ones show skeleton lines.
+    setState((s) => ({ kind: "loading", path, lines: s.kind === "snapshot" ? s.lines : [] }));
 
     fetch(`${apiUrl.replace(/\/$/, "")}${path}`, { signal: controller.signal, cache: "no-store" })
       .then(async (res) => {
@@ -91,9 +103,10 @@ export default function LiveApi({ apiUrl, fallback }: { apiUrl: string; fallback
         const data = await res.json();
         if (current) setState({ kind: "ok", path, ms: Math.round(performance.now() - started), lines: toLines(data) });
       })
-      .catch(() => {
-        // Unreachable API (or an endpoint it doesn't have yet): show the saved profile response.
-        if (current) setState({ kind: "offline", path: FALLBACK_PATH, lines: toLines(fallback) });
+      .catch((e: Error) => {
+        // Unreachable API (or an endpoint it doesn't have yet): show the server-rendered snapshot.
+        const reason = e.name === "AbortError" ? "timed out" : /^\d+$/.test(e.message) ? `answered ${e.message}` : "couldn't be reached";
+        if (current) setState({ kind: "error", path: FALLBACK_PATH, lines: snapshot, reason });
       })
       .finally(() => clearTimeout(timer));
 
@@ -102,9 +115,10 @@ export default function LiveApi({ apiUrl, fallback }: { apiUrl: string; fallback
       clearTimeout(timer);
       controller.abort();
     };
-  }, [apiUrl, fallback, path, run]);
+  }, [apiUrl, snapshot, path, run]);
 
-  const lines = state.kind === "loading" ? [] : state.lines;
+  const lines = state.lines;
+  const skeleton = state.kind === "loading" && lines.length === 0;
 
   return (
     <figure className="api-panel" aria-label="Live response from this site's Django API">
@@ -128,12 +142,15 @@ export default function LiveApi({ apiUrl, fallback }: { apiUrl: string; fallback
               <span>{state.ms} ms</span>
             </>
           )}
-          {state.kind === "offline" && "Saved copy"}
+          {state.kind === "snapshot" && "Snapshot"}
+          {state.kind === "error" && <span className="api-error">Snapshot</span>}
         </span>
       </div>
 
-      <pre className="api-body" key={run}>
+      <pre className="api-body" key={run} aria-busy={state.kind === "loading"}>
         <code>
+          {skeleton &&
+            SKELETON.map((w, i) => <span key={i} className="api-skeleton" style={{ width: `${w}%` }} aria-hidden="true" />)}
           {lines.map((line, i) => (
             <span className="api-line" key={i} style={{ "--i": i } as React.CSSProperties}>
               {line.map((t, j) => (
@@ -143,7 +160,7 @@ export default function LiveApi({ apiUrl, fallback }: { apiUrl: string; fallback
               ))}
             </span>
           ))}
-          {state.kind !== "loading" && (
+          {!skeleton && state.kind !== "loading" && (
             <span className="api-caret" style={{ "--i": lines.length } as React.CSSProperties} aria-hidden="true" />
           )}
         </code>
@@ -151,9 +168,11 @@ export default function LiveApi({ apiUrl, fallback }: { apiUrl: string; fallback
 
       <figcaption className="api-foot">
         <span>
-          {state.kind === "offline"
-            ? "The API didn't answer just now, so this is the last saved response."
-            : "Served live from the database by the Django REST API behind this portfolio."}
+          {state.kind === "error"
+            ? `The API ${state.reason}, so this is the copy rendered with the page.`
+            : state.kind === "snapshot"
+              ? "Rendered with the page from the Django REST API. A live request follows."
+              : "Served live from the database by the Django REST API behind this portfolio."}
           <span className="api-next">
             Next: <code>GET {nextPath}</code>
           </span>
