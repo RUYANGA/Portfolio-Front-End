@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title: project.title,
     description,
-    keywords: [...new Set([project.title, ...project.stack, "case study"])],
+    keywords: [project.title, ...project.stack, "case study"],
     alternates: { canonical: `/projects/${project.slug}` },
     openGraph: { type: "article", url: `/projects/${project.slug}`, title: project.title, description: project.tagline },
     twitter: { card: "summary_large_image", title: project.title, description: project.tagline },
@@ -85,13 +85,13 @@ export default async function ProjectPage({ params }: Params) {
             </p>
             <div className="actions hero-enter" style={{ "--d": "180ms" } as React.CSSProperties}>
               {project.url && (
-                <a className="button button-primary" href={project.url} target="_blank" rel="noopener noreferrer">
+                <a className="button button-primary" href={project.url} target="_blank" rel="noreferrer">
                   Visit live site
                   <ArrowUpRight size={16} />
                 </a>
               )}
               {project.repo_url && (
-                <a className="button button-secondary" href={project.repo_url} target="_blank" rel="noopener noreferrer">
+                <a className="button button-secondary" href={project.repo_url} target="_blank" rel="noreferrer">
                   <GitHub size={16} />
                   Source code
                 </a>
@@ -121,7 +121,7 @@ export default async function ProjectPage({ params }: Params) {
                   <div>
                     <dt>Live site</dt>
                     <dd>
-                      <a href={project.url} target="_blank" rel="noopener noreferrer">
+                      <a href={project.url} target="_blank" rel="noreferrer">
                         {project.url.replace(/^https?:\/\//, "").replace(/\/$/, "")}
                       </a>
                     </dd>

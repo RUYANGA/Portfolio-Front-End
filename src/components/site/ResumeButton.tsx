@@ -47,7 +47,7 @@ export default function ResumeButton({ url, label = "Resume", className = "butto
         flush
         footer={
           <>
-            <a className="button button-secondary button-sm" href={url} target="_blank" rel="noopener noreferrer">
+            <a className="button button-secondary button-sm" href={url} target="_blank" rel="noreferrer">
               Open in new tab <ArrowUpRight size={14} />
             </a>
             <a className="button button-primary button-sm" href={url} download>
