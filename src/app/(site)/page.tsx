@@ -6,25 +6,17 @@ import CopyEmail from "@/components/site/CopyEmail";
 import LabGallery from "@/components/site/LabGallery";
 import Footer from "@/components/site/Footer";
 import Header from "@/components/site/Header";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Award,
-  Briefcase,
-  Clock,
-  GraduationCap,
-  Mail,
-  MapPin,
-  Phone,
-  SkillIcon,
-  SocialIcon,
-} from "@/components/ui/Icons";
-import LiveApi from "@/components/site/LiveApi";
-import ProjectVisual from "@/components/site/ProjectVisual";
-import ResumeButton from "@/components/site/ResumeButton";
-import { TechTags } from "@/components/ui/TechIcon";
+import CaseStudies from "@/components/site/home/CaseStudies";
+import Engineering from "@/components/site/home/Engineering";
+import ExperienceTimeline from "@/components/site/home/ExperienceTimeline";
+import Hero, { type Stat } from "@/components/site/home/Hero";
+import ProofStrip from "@/components/site/home/ProofStrip";
+import Skills from "@/components/site/home/Skills";
+import Testimonials from "@/components/site/home/Testimonials";
+import { ArrowRight, Award, GraduationCap, Mail, MapPin, Phone } from "@/components/ui/Icons";
 import { DEFAULT_CV_PATH, getPortfolio } from "@/lib/api";
-import ApiImage from "@/components/ui/ApiImage";
+import { isTraining } from "@/lib/experience";
+import "@/styles/home.css";
 
 const PUBLIC_API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -32,15 +24,8 @@ const PUBLIC_API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 // than relying on the data fetch, so it holds even if the API was unreachable at build time.
 export const revalidate = 60;
 
-function host(url: string) {
-  try {
-    return new URL(url).host.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-}
-
-const delay = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
+/** Case studies shown in full on the homepage; the rest go in the compact grid. */
+const FEATURED_COUNT = 3;
 
 function SectionHead({ id, eyebrow, title, lede }: { id: string; eyebrow: string; title: string; lede?: string }) {
   return (
@@ -55,33 +40,36 @@ function SectionHead({ id, eyebrow, title, lede }: { id: string; eyebrow: string
 }
 
 export default async function HomePage() {
-  const { profile, experiences, projects, labs = [], skill_groups, education, certifications, contact_subjects } = await getPortfolio();
+  const { profile, experiences, projects, labs = [], skill_groups, education, certifications, contact_subjects, testimonials = [], core_skills } =
+    await getPortfolio();
 
   const inProduction = projects.filter((p) => p.status === "production");
   const live = inProduction.filter((p) => p.url);
-  const featured = projects.filter((p) => p.featured);
-  const others = projects.filter((p) => !p.featured);
+  // The three strongest: those marked featured first, in the admin's order.
+  const ranked = [...projects.filter((p) => p.featured), ...projects.filter((p) => !p.featured)];
+  const featured = ranked.slice(0, FEATURED_COUNT);
+  const others = ranked.slice(FEATURED_COUNT);
   const cvUrl = profile.cv_file || DEFAULT_CV_PATH;
-  const webSocials = profile.socials.filter((s) => s.url.startsWith("http"));
-  const current = experiences.find((e) => e.is_current) ?? experiences[0];
+  const github = profile.socials.find((s) => /github\.com/i.test(s.url))?.url;
   const years = profile.years_experience ?? profile.summary.match(/(\d+)\+?\s*years/i)?.[1];
   // Internships, apprenticeships and training don't count as engineering roles.
-  // TODO: use an employment-type field from the API once it exists, instead of the role title.
-  const engineeringRoles = experiences.filter((e) => !/\b(intern|internship|apprentice|apprenticeship|trainee)\b/i.test(e.role));
-  const skillCount = skill_groups.reduce((n, g) => n + g.skills.length, 0);
-  const labServices = new Set(labs.flatMap((l) => l.services)).size;
-  const labTopics = new Set(labs.map((l) => l.category)).size;
+  const engineeringRoles = experiences.filter((e) => !isTraining(e));
   const labProviders = [...new Set(labs.map((l) => l.provider))].join(" & ");
 
   const stats = [
     years && { value: `${years}+`, label: "Years building production software" },
-    { value: String(inProduction.length), label: "Systems running in production" },
-    { value: String(engineeringRoles.length), label: "Engineering roles" },
-    { value: `${skillCount}+`, label: "Technologies in daily use" },
-  ].filter(Boolean) as { value: string; label: string }[];
+    inProduction.length > 0 && { value: String(inProduction.length), label: "Systems running in production" },
+    engineeringRoles.length > 0 && { value: String(engineeringRoles.length), label: "Engineering roles" },
+    labs.length > 0 && { value: String(labs.length), label: `${labProviders || "Cloud"} labs built as code` },
+  ].filter(Boolean) as Stat[];
 
-  // What the live panel shows if the API can't be reached from the visitor's browser.
-  const apiFallback = {
+  // Organisations behind the work: employers (not internships) and the university.
+  const organisations = [
+    ...new Set([...engineeringRoles.map((e) => e.company.trim()), ...education.map((e) => e.institution.split(",")[0].trim())].filter(Boolean)),
+  ];
+
+  // What the live API panel shows before (or instead of) a live response.
+  const apiSnapshot = {
     name: profile.name,
     title: profile.title,
     location: profile.location,
@@ -94,337 +82,68 @@ export default async function HomePage() {
     <>
       <Header name={profile.name} cvUrl={cvUrl} />
       <main id="main">
-        {/* ---------- Hero ---------- */}
-        <section className="hero" aria-labelledby="hero-title">
-          <div className="hero-backdrop" aria-hidden="true" />
-          <div className="wrap hero-grid">
-            <div className="hero-copy">
-              {profile.available_for_work && (
-                <p className="badge badge-live hero-enter">
-                  <span className="live-dot is-pulsing" aria-hidden="true" />
-                  {profile.availability_text || "Available for new roles"}
-                </p>
-              )}
-              <p className="hero-kicker hero-enter" style={delay(60)}>
-                {profile.name} · {profile.title}
-              </p>
-              <h1 id="hero-title" className="hero-title hero-enter" style={delay(120)}>
-                {profile.headline}
-              </h1>
-              <p className="hero-intro hero-enter" style={delay(200)}>
-                {profile.summary.split(". ")[0]}.
-              </p>
-              <div className="actions hero-enter" style={delay(280)}>
-                <a className="button button-primary button-lg" href="#contact">
-                  Get in touch
-                  <ArrowRight size={18} />
-                </a>
-                <a className="button button-secondary button-lg" href="#projects">
-                  View my work
-                </a>
-                <Link className="hero-book" href="/book">
-                  Book a call
-                  <ArrowRight size={16} />
-                </Link>
-              </div>
-              <ul className="hero-meta hero-enter" style={delay(360)}>
-                <li>
-                  <MapPin size={16} />
-                  {profile.location}
-                </li>
-                {current && (
-                  <li>
-                    <Briefcase size={16} />
-                    {current.role}, {current.company}
-                  </li>
-                )}
-                {webSocials.map((s) => (
-                  <li key={s.label}>
-                    <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label} className="social-link">
-                      <SocialIcon label={s.label} url={s.url} size={16} />
-                      {s.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
+        <Hero profile={profile} cvUrl={cvUrl} stats={stats} />
+        <ProofStrip live={live} organisations={organisations} />
 
-            <div className="hero-side hero-enter" style={delay(240)}>
-              <LiveApi apiUrl={PUBLIC_API} fallback={apiFallback} />
-            </div>
-          </div>
-
-          {/* ---------- Stats ---------- */}
+        {/* ---------- Case studies ---------- */}
+        <section id="projects" className="section" aria-labelledby="projects-title">
           <div className="wrap">
-            <dl className="stats hero-enter" style={delay(440)}>
-              {stats.map((s) => (
-                <div key={s.label} className="stat">
-                  <dt>{s.label}</dt>
-                  <dd>{s.value}</dd>
-                </div>
-              ))}
-            </dl>
-            {live.length > 0 && (
-              <div className="running hero-enter" style={delay(520)}>
-                <span className="running-title">Live in production</span>
-                <ul>
-                  {live.map((p) => (
-                    <li key={p.slug}>
-                      <a href={p.url} target="_blank" rel="noopener noreferrer">
-                        <span className="live-dot" aria-hidden="true" />
-                        {host(p.url)}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* ---------- About ---------- */}
-        <section id="about" className="section" aria-labelledby="about-title">
-          <div className="wrap">
-            <SectionHead id="about-title" eyebrow="About" title={profile.about_heading || "About me"} />
-            <div className="about-grid">
-              <div className="about-text" data-reveal>
-                <p className="about-lead">{profile.summary}</p>
-                {profile.about && <p>{profile.about}</p>}
-              </div>
-              <aside className="card glance" data-reveal style={delay(100)} aria-label="At a glance">
-                {profile.photo && (
-                  <div className="glance-head">
-                    <ApiImage className="glance-photo" src={profile.photo} alt={`Portrait of ${profile.name}`} width={208} height={208} sizes="104px" />
-                    <div className="glance-who">
-                      <p className="glance-name">{profile.name}</p>
-                      <p className="glance-title">{profile.title}</p>
-                      {profile.available_for_work && (
-                        <span className="badge badge-live badge-sm">
-                          <span className="live-dot" aria-hidden="true" />
-                          Open to work
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
-                <p className="card-label">At a glance</p>
-                <dl className="glance-list">
-                  <div>
-                    <dt>
-                      <Briefcase size={16} /> Role
-                    </dt>
-                    <dd>{profile.title}</dd>
-                  </div>
-                  <div>
-                    <dt>
-                      <MapPin size={16} /> Location
-                    </dt>
-                    <dd>{profile.location}</dd>
-                  </div>
-                  {education[0] && (
-                    <div>
-                      <dt>
-                        <GraduationCap size={16} /> Education
-                      </dt>
-                      <dd>{education[0].degree}</dd>
-                    </div>
-                  )}
-                  <div>
-                    <dt>
-                      <Clock size={16} /> Availability
-                    </dt>
-                    <dd>{profile.available_for_work ? "Open to new roles" : "Not looking right now"}</dd>
-                  </div>
-                </dl>
-                <ResumeButton url={cvUrl} label="View Resume" className="button button-secondary button-block" />
-              </aside>
-            </div>
+            <SectionHead id="projects-title" eyebrow="Selected work" title="Case studies" lede={profile.projects_intro} />
+            <CaseStudies featured={featured} others={others} />
           </div>
         </section>
 
         {/* ---------- Experience ---------- */}
         <section id="experience" className="section section-alt" aria-labelledby="experience-title">
           <div className="wrap">
-            <SectionHead
-              id="experience-title"
-              eyebrow="Experience"
-              title="Where I've worked"
-              lede={profile.experience_intro}
-            />
-            <ol className="timeline">
-              {experiences.map((job) => (
-                <li className="job card" key={`${job.company}-${job.period}`} data-reveal>
-                  <div className="job-head">
-                    <div>
-                      <h3 className="job-role">{job.role}</h3>
-                      <p className="job-org">
-                        {job.company}
-                        {job.location && <span> · {job.location}</span>}
-                      </p>
-                    </div>
-                    <p className="job-when">
-                      {job.is_current && <span className="badge badge-live badge-sm">Current</span>}{" "}
-                      <span>{job.period}</span>
-                    </p>
-                  </div>
-                  {job.summary && <p className="job-summary">{job.summary}</p>}
-                  {job.highlights.length > 0 && (
-                    <ul className="job-points">
-                      {job.highlights.map((h) => (
-                        <li key={h}>{h}</li>
-                      ))}
-                    </ul>
-                  )}
-                  {job.technologies.length > 0 && (
-                    <TechTags items={job.technologies} label="Technologies" />
-                  )}
-                </li>
-              ))}
-            </ol>
+            <SectionHead id="experience-title" eyebrow="Experience" title="Where I've worked" lede={profile.experience_intro} />
+            <ExperienceTimeline experiences={experiences} />
           </div>
         </section>
 
-        {/* ---------- Projects ---------- */}
-        <section id="projects" className="section" aria-labelledby="projects-title">
-          <div className="wrap">
-            <SectionHead
-              id="projects-title"
-              eyebrow="Selected work"
-              title="Case studies"
-              lede={profile.projects_intro}
-            />
-
-            <div className="showcase">
-              {featured.map((p, i) => (
-                <article className={`feature card${i % 2 ? " is-flipped" : ""}`} key={p.slug} data-reveal>
-                  <Link href={`/projects/${p.slug}`} className="feature-visual" tabIndex={-1} aria-hidden="true">
-                    <ProjectVisual project={p} />
-                  </Link>
-                  <div className="feature-copy">
-                    <div className="case-meta">
-                      <span className={`badge${p.status === "production" ? " badge-live" : ""} badge-sm`}>
-                        {p.status === "production" && <span className="live-dot" aria-hidden="true" />}
-                        {p.status_label}
-                      </span>
-                      {p.url && (
-                        <a href={p.url} target="_blank" rel="noopener noreferrer" className="case-link">
-                          {host(p.url)}
-                          <ArrowUpRight size={14} />
-                        </a>
-                      )}
-                    </div>
-                    <h3 className="feature-title">
-                      <Link href={`/projects/${p.slug}`}>{p.title}</Link>
-                    </h3>
-                    <p className="case-tagline">{p.tagline}</p>
-                    <p className="feature-problem">{p.problem || p.description}</p>
-                    <TechTags items={p.stack} label="Stack" />
-                    <Link className="text-link" href={`/projects/${p.slug}`}>
-                      Read case study
-                      <ArrowRight size={16} />
-                    </Link>
-                  </div>
-                </article>
-              ))}
+        {/* ---------- Testimonials (only when some are published) ---------- */}
+        {testimonials.length > 0 && (
+          <section id="testimonials" className="section" aria-labelledby="testimonials-title">
+            <div className="wrap">
+              <SectionHead id="testimonials-title" eyebrow="Testimonials" title="What colleagues say" />
+              <Testimonials items={testimonials} />
             </div>
-
-            {others.length > 0 && (
-              <div className="more-projects">
-                <h3 className="subheading" data-reveal>
-                  More projects
-                </h3>
-                <ul className="project-grid">
-                  {others.map((p, i) => (
-                    <li key={p.slug} data-reveal style={delay((i % 3) * 80)}>
-                      <Link
-                        href={`/projects/${p.slug}`}
-                        className={`card card-link mini-card${p.cover_image ? " has-thumb" : ""}`}
-                      >
-                        {p.cover_image && (
-                          <span className="mini-thumb">
-                            <ApiImage
-                              src={p.cover_image}
-                              alt={`${p.title} screenshot`}
-                              width={640}
-                              height={360}
-                              sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
-                            />
-                          </span>
-                        )}
-                        <span className="mini-top">
-                          <span className={`badge${p.status === "production" ? " badge-live" : ""} badge-sm`}>
-                            {p.status_label}
-                          </span>
-                          <ArrowUpRight size={18} className="mini-arrow" />
-                        </span>
-                        <strong>{p.title}</strong>
-                        <span className="mini-desc">{p.tagline}</span>
-                        <span className="mini-stack">{p.stack.join(" · ")}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* ---------- Cloud labs ---------- */}
         {labs.length > 0 && (
-          <section id="labs" className="section section-alt" aria-labelledby="labs-title">
+          <section id="labs" className={`section${testimonials.length > 0 ? " section-alt" : ""}`} aria-labelledby="labs-title">
             <div className="wrap">
               <SectionHead
                 id="labs-title"
                 eyebrow="Cloud labs"
                 title={`Hands-on ${labProviders} infrastructure`}
-                lede="Production-style AWS environments I designed and deployed end to end: written as code, delivered from Git, and built to the security and reliability standards a real client expects."
+                lede="Production-style environments I designed and deployed end to end: written as code, delivered from Git, and built to the security and reliability standards a real client expects."
               />
-              <dl className="lab-stats" data-reveal>
-                <div>
-                  <dt>Labs delivered</dt>
-                  <dd>{labs.length}</dd>
-                </div>
-                <div>
-                  <dt>Services & tools used</dt>
-                  <dd>{labServices}</dd>
-                </div>
-                <div>
-                  <dt>Cloud disciplines covered</dt>
-                  <dd>{labTopics}</dd>
-                </div>
-              </dl>
               <LabGallery labs={labs} />
             </div>
           </section>
         )}
 
-        {/* ---------- Skills ---------- */}
-        <section id="skills" className={`section${labs.length > 0 ? "" : " section-alt"}`} aria-labelledby="skills-title">
+        {/* ---------- Engineering ---------- */}
+        <section id="engineering" className={`section${testimonials.length > 0 ? "" : " section-alt"}`} aria-labelledby="engineering-title">
           <div className="wrap">
-            <SectionHead
-              id="skills-title"
-              eyebrow="Skills"
-              title="Technical toolkit"
-              lede={profile.skills_intro}
-            />
-            <ul className="skills-grid">
-              {skill_groups.map((g, i) => (
-                <li key={g.name} className="card skill-card" data-reveal style={delay((i % 3) * 80)}>
-                  <h3>
-                    <span className="skill-icon">
-                      <SkillIcon name={g.name} size={18} />
-                    </span>
-                    {g.name}
-                  </h3>
-                  <TechTags items={g.skills} size={16} />
-                </li>
-              ))}
-            </ul>
+            <SectionHead id="engineering-title" eyebrow="Engineering" title={profile.about_heading || "How I build"} />
+            <Engineering apiUrl={PUBLIC_API} snapshot={apiSnapshot} githubUrl={github} intro={profile.about || undefined} />
+          </div>
+        </section>
+
+        {/* ---------- Skills ---------- */}
+        <section id="skills" className="section" aria-labelledby="skills-title">
+          <div className="wrap">
+            <SectionHead id="skills-title" eyebrow="Skills" title="Technical toolkit" lede={profile.skills_intro} />
+            <Skills groups={skill_groups} core={core_skills} />
           </div>
         </section>
 
         {/* ---------- Credentials ---------- */}
-        <section id="credentials" className="section" aria-labelledby="cred-title">
+        <section id="credentials" className="section section-alt" aria-labelledby="cred-title">
           <div className="wrap">
             <SectionHead id="cred-title" eyebrow="Credentials" title="Education & certifications" />
             <div className="cred-grid cred-grid-single">

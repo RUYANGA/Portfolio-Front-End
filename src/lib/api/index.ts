@@ -43,6 +43,7 @@ function withCleanLinks(data: Portfolio): Portfolio {
     ...data,
     profile: { ...data.profile, socials: data.profile.socials.map((s) => ({ ...s, url: externalUrl(s.url) })) },
     projects: data.projects.map((p) => ({ ...p, url: externalUrl(p.url), repo_url: externalUrl(p.repo_url) })),
+    testimonials: (data.testimonials ?? []).map((t) => ({ ...t, linkedin_url: externalUrl(t.linkedin_url) })),
     labs: (data.labs ?? []).map((l) => ({ ...l, repo_url: externalUrl(l.repo_url) })),
     certifications: data.certifications.map((c) => ({ ...c, credential_url: externalUrl(c.credential_url) })),
   };

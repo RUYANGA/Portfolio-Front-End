@@ -7,9 +7,8 @@ import ThemeToggle from "@/components/ui/ThemeToggle";
 import ResumeButton from "./ResumeButton";
 
 const LINKS = [
-  { id: "about", label: "About" },
+  { id: "projects", label: "Work" },
   { id: "experience", label: "Experience" },
-  { id: "projects", label: "Projects" },
   { id: "labs", label: "Cloud labs" },
   { id: "skills", label: "Skills" },
   { id: "contact", label: "Contact" },

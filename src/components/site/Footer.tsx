@@ -5,10 +5,11 @@ import { isExternal, NEW_TAB } from "@/lib/links";
 import ShareButtons from "./ShareButtons";
 
 const NAV = [
-  { href: "/#about", label: "About" },
+  { href: "/#projects", label: "Work" },
   { href: "/#experience", label: "Experience" },
-  { href: "/#projects", label: "Projects" },
+  { href: "/#labs", label: "Cloud labs" },
   { href: "/#skills", label: "Skills" },
+  { href: "/book", label: "Book a call" },
   { href: "/#contact", label: "Contact" },
 ];
 
