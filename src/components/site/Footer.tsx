@@ -1,15 +1,13 @@
 import Link from "next/link";
 import type { Profile } from "@/lib/api/types";
 import { SocialIcon } from "@/components/ui/Icons";
-import { isExternal, NEW_TAB } from "@/lib/links";
 import ShareButtons from "./ShareButtons";
 
 const NAV = [
-  { href: "/#projects", label: "Work" },
+  { href: "/#about", label: "About" },
   { href: "/#experience", label: "Experience" },
-  { href: "/#labs", label: "Cloud labs" },
+  { href: "/#projects", label: "Projects" },
   { href: "/#skills", label: "Skills" },
-  { href: "/book", label: "Book a call" },
   { href: "/#contact", label: "Contact" },
 ];
 
@@ -51,7 +49,7 @@ export default function Footer({ profile }: { profile: Profile }) {
           <ul>
             {profile.socials.map((s) => (
               <li key={s.label}>
-                <a href={s.url} {...(isExternal(s.url) ? NEW_TAB : {})}>
+                <a href={s.url} target={s.url.startsWith("http") ? "_blank" : undefined} rel="noreferrer">
                   <SocialIcon label={s.label} url={s.url} size={15} />
                   {s.label}
                 </a>

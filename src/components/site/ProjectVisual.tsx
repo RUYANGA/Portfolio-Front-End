@@ -1,6 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
 import type { Project } from "@/lib/api/types";
-import ApiImage from "@/components/ui/ApiImage";
 
 type Variant = "pipeline" | "network" | "calendar" | "dashboard";
 
@@ -140,13 +139,7 @@ export default function ProjectVisual({ project }: { project: Project }) {
       </div>
       <div className={`pv-screen${project.cover_image ? " has-image" : ""}`}>
         {project.cover_image ? (
-          <ApiImage
-            src={project.cover_image}
-            alt={`${project.title} screenshot`}
-            width={1280}
-            height={800}
-            sizes="(min-width: 1100px) 640px, (min-width: 768px) 60vw, 100vw"
-          />
+          <img src={project.cover_image} alt={`${project.title} screenshot`} loading="lazy" decoding="async" />
         ) : variant === "pipeline" ? (
           <Pipeline />
         ) : variant === "network" ? (

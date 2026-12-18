@@ -56,7 +56,7 @@ export default function ContactForm({ apiUrl, email, subjects = [] }: { apiUrl: 
           <path d="M15 27l7 7 15-16" />
         </svg>
         <p className="form-status" data-tone="success">
-          Message sent. I'll reply to the email address you gave, usually within 24 hours.
+          Message sent. I'll reply to the email address you gave, usually within two working days.
         </p>
         <button type="button" className="button button-quiet" onClick={() => setSent(false)}>
           Write another message

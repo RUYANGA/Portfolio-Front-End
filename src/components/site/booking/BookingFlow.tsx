@@ -257,7 +257,7 @@ export default function BookingFlow({ apiUrl, info, owner, initialType, siteUrl 
     <div className="bk-host">
       {owner.photo ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={owner.photo} alt={`Photo of ${owner.name}`} className="bk-avatar" />
+        <img src={owner.photo} alt="" className="bk-avatar" />
       ) : (
         <span className="bk-avatar" aria-hidden="true">
           {initials(owner.name)}

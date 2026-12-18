@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Certification } from "@/lib/api/types";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Award, Eye, Shield, XIcon } from "@/components/ui/Icons";
-import ApiImage from "@/components/ui/ApiImage";
 
 /**
  * Picks the picture to show for a certificate: the API's image first, then the bundled copy once
@@ -67,14 +66,8 @@ export default function CertificateGallery({ items }: { items: Certification[] }
             <li key={c.name} className="card cert-card" data-reveal style={{ "--d": `${(i % 4) * 70}ms` } as React.CSSProperties}>
               {src ? (
                 <button type="button" className="cert-thumb" onClick={() => open(i)} aria-label={`View ${c.name} certificate`}>
-                  <ApiImage
-                    src={src}
-                    alt={`${c.name} certificate issued by ${c.issuer}`}
-                    width={480}
-                    height={360}
-                    sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 90vw"
-                    onError={() => onError(i)}
-                  />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" loading="lazy" decoding="async" onError={() => onError(i)} />
                   <span className="cert-zoom" aria-hidden="true">
                     <Eye size={14} />
                     View certificate
@@ -91,7 +84,7 @@ export default function CertificateGallery({ items }: { items: Certification[] }
                 <div className="cert-foot">
                   {c.year && <span className="cert-year">Issued {c.year}</span>}
                   {c.credential_url ? (
-                    <a className="cert-verify" href={c.credential_url} target="_blank" rel="noopener noreferrer">
+                    <a className="cert-verify" href={c.credential_url} target="_blank" rel="noreferrer">
                       <Shield size={14} />
                       Verify
                       <span className="visually-hidden"> {c.name} credential (opens in a new tab)</span>
@@ -150,12 +143,12 @@ export default function CertificateGallery({ items }: { items: Certification[] }
                 <span />
               )}
               <span className="cert-dialog-actions">
-                <a className="button button-secondary button-sm" href={currentSrc} target="_blank" rel="noopener noreferrer">
+                <a className="button button-secondary button-sm" href={currentSrc} target="_blank" rel="noreferrer">
                   Full size
                   <ArrowUpRight size={14} />
                 </a>
                 {current.credential_url && (
-                  <a className="button button-primary button-sm" href={current.credential_url} target="_blank" rel="noopener noreferrer">
+                  <a className="button button-primary button-sm" href={current.credential_url} target="_blank" rel="noreferrer">
                     <Shield size={14} />
                     Verify credential
                   </a>
