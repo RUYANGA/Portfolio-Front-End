@@ -259,8 +259,8 @@ export default async function HomePage() {
                       </p>
                     </div>
                     <p className="job-when">
-                      {job.is_current && <span className="badge badge-live badge-sm">Current</span>}
-                      {job.period}
+                      {job.is_current && <span className="badge badge-live badge-sm">Current</span>}{" "}
+                      <span>{job.period}</span>
                     </p>
                   </div>
                   {job.summary && <p className="job-summary">{job.summary}</p>}
