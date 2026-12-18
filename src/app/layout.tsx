@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import Analytics from "@/components/site/Analytics";
 import OfflineNotice from "@/components/site/OfflineNotice";
 import RevealObserver from "@/components/site/RevealObserver";
@@ -7,10 +7,24 @@ import ServiceWorker from "@/components/site/ServiceWorker";
 import { getPortfolio } from "@/lib/api";
 import "@/styles/globals.css";
 
-// Self-hosted by Next.js at build time: no request to Google, no render-blocking stylesheet,
-// and size-adjusted fallbacks so text doesn't shift when the font arrives.
-const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
-const mono = JetBrains_Mono({ subsets: ["latin"], display: "swap", weight: ["400", "500", "600"], variable: "--font-jetbrains" });
+// Font files live in the repo (Latin subset, SIL Open Font License, from Fontsource), so the
+// build never depends on Google Fonts answering. next/font serves them from the site with
+// size-adjusted fallbacks, so text doesn't shift when the font arrives.
+const inter = localFont({
+  src: "./fonts/inter-latin-variable.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-inter",
+});
+const mono = localFont({
+  src: [
+    { path: "./fonts/jetbrains-mono-latin-400.woff2", weight: "400" },
+    { path: "./fonts/jetbrains-mono-latin-500.woff2", weight: "500" },
+    { path: "./fonts/jetbrains-mono-latin-600.woff2", weight: "600" },
+  ],
+  display: "swap",
+  variable: "--font-jetbrains",
+});
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 
