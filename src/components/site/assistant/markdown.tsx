@@ -7,7 +7,8 @@ import type { ReactNode } from "react";
  *
  * Every link the assistant gives is clickable:
  * - Markdown links: [text](url), [text](<url>), [text](url "title"), also inside bold or italic.
- * - Bare web addresses (https://…, www.…) and email addresses.
+ * - Bare web addresses (https://…, www.…), <https://…> autolinks, email addresses, and a web
+ *   address written as `code`.
  * Only http(s), mailto and same-site links are allowed. Same-site links use client-side
  * navigation; external links open in a new tab.
  */
@@ -16,11 +17,11 @@ const LINK = String.raw`\[([^\]\n]+)\]\(\s*(?:<([^>\n]+)>|([^\s()]+(?:\([^\s()]*
 const URL = String.raw`(?:https?:\/\/|www\.)[^\s<>()[\]]+[^\s<>()[\].,;:!?'"*_]`;
 const EMAIL = String.raw`[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}`;
 const INLINE = new RegExp(
-  [LINK, String.raw`\*\*(.+?)\*\*`, "`([^`\\n]+)`", String.raw`\*([^*\s][^*]*?)\*`, `(${URL})`, `(${EMAIL})`].join("|"),
+  [LINK, String.raw`<((?:https?:\/\/|mailto:)[^\s<>]+)>`, String.raw`\*\*(.+?)\*\*`, "`([^`\\n]+)`", String.raw`\*([^*\s][^*]*?)\*`, `(${URL})`, `(${EMAIL})`].join("|"),
   "gi",
 );
 
-// Groups: 1 link text, 2 <url>, 3 url, 4 bold, 5 code, 6 italic, 7 bare url, 8 email.
+// Groups: 1 link text, 2 <url>, 3 url, 4 <autolink>, 5 bold, 6 code, 7 italic, 8 bare url, 9 email.
 
 /** Returns a safe href for a link target, or null if it should be shown as plain text. */
 export function safeHref(url: string): string | null {
@@ -64,15 +65,19 @@ function inline(text: string, onLink: OnLink, key: string, inLink = false): Reac
     const index = m.index ?? 0;
     if (index > last) out.push(text.slice(last, index));
     const k = `${key}-${n++}`;
-    const [whole, label, angled, target, bold, code, italic, url, email] = m;
+    const [whole, label, angled, target, autolink, bold, code, italic, url, email] = m;
     if (label !== undefined) {
       const href = safeHref(angled ?? target ?? "");
       const content = inline(label, onLink, k, true);
       out.push(href && !inLink ? renderLink(href, content, onLink, k) : <span key={k}>{content}</span>);
+    } else if (autolink !== undefined) {
+      const href = inLink ? null : safeHref(autolink);
+      out.push(href ? renderLink(href, autolink.replace(/^mailto:/i, ""), onLink, k) : autolink);
     } else if (bold !== undefined) {
       out.push(<strong key={k}>{inline(bold, onLink, k, inLink)}</strong>);
     } else if (code !== undefined) {
-      out.push(<code key={k}>{code}</code>);
+      const href = inLink || !/^(?:https?:\/\/|www\.)\S+$/i.test(code) ? null : safeHref(code);
+      out.push(href ? renderLink(href, <code>{code}</code>, onLink, k) : <code key={k}>{code}</code>);
     } else if (italic !== undefined) {
       out.push(<em key={k}>{inline(italic, onLink, k, inLink)}</em>);
     } else {
