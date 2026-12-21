@@ -79,7 +79,7 @@ It opens a panel, or a full-screen sheet on phones, that answers questions about
 - `ChatPanel.tsx`: the conversation. It streams answers from the API's `POST /api/assistant/chat/`,
   keeps the chat in `sessionStorage` for the tab, and is keyboard and screen-reader accessible
   (native `<dialog>`: focus trap, Esc to close).
-- `markdown.tsx`: renders answers' links, lists, bold and code safely (no raw HTML).
+- `markdown.tsx`: renders answers safely (no raw HTML): lists, bold, code and clickable links. Markdown links (also inside bold), bare web addresses and email addresses become links; site links such as `/#labs` or `/book` navigate in place and close the panel, external links open in a new tab.
 - `src/styles/assistant.css`: styles built on the site's theme tokens, with reduced motion respected.
 
 There's no extra setting on this side: the chat uses `NEXT_PUBLIC_API_URL`. The model, key and

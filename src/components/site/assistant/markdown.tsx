@@ -1,49 +1,99 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 /**
  * A small, safe Markdown renderer for assistant answers: paragraphs, bullet and numbered lists,
- * **bold**, *italic*, `code` and [links](url). It builds React elements (never raw HTML), and only
- * allows http(s), mailto and same-site links.
+ * **bold**, *italic*, `code` and links. It builds React elements (never raw HTML).
+ *
+ * Every link the assistant gives is clickable:
+ * - Markdown links: [text](url), [text](<url>), [text](url "title"), also inside bold or italic.
+ * - Bare web addresses (https://…, www.…) and email addresses.
+ * Only http(s), mailto and same-site links are allowed. Same-site links use client-side
+ * navigation; external links open in a new tab.
  */
 
-function safeHref(url: string): string | null {
-  const href = url.trim();
-  if (/^(https?:|mailto:)/i.test(href)) return href;
+const LINK = String.raw`\[([^\]\n]+)\]\(\s*(?:<([^>\n]+)>|([^\s()]+(?:\([^\s()]*\)[^\s()]*)*))(?:\s+"[^"\n]*")?\s*\)`;
+const URL = String.raw`(?:https?:\/\/|www\.)[^\s<>()[\]]+[^\s<>()[\].,;:!?'"*_]`;
+const EMAIL = String.raw`[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}`;
+const INLINE = new RegExp(
+  [LINK, String.raw`\*\*(.+?)\*\*`, "`([^`\\n]+)`", String.raw`\*([^*\s][^*]*?)\*`, `(${URL})`, `(${EMAIL})`].join("|"),
+  "gi",
+);
+
+// Groups: 1 link text, 2 <url>, 3 url, 4 bold, 5 code, 6 italic, 7 bare url, 8 email.
+
+/** Returns a safe href for a link target, or null if it should be shown as plain text. */
+export function safeHref(url: string): string | null {
+  const href = url.trim().replace(/^www\./i, "https://www.");
+  if (/^https?:\/\/[^\s/]/i.test(href)) return href;
+  if (/^mailto:[^\s@]+@[^\s@]+$/i.test(href)) return href;
+  if (/^[^\s@:/]+@[^\s@]+\.[a-z]{2,}$/i.test(href)) return `mailto:${href}`;
   if (/^[/#]/.test(href) && !href.startsWith("//")) return href;
   return null;
 }
 
-const INLINE = /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|`([^`]+)`|\*([^*\s][^*]*)\*/g;
+function isInternal(href: string): boolean {
+  return href.startsWith("/") || href.startsWith("#");
+}
 
-function inline(text: string, onLink: (href: string) => void, key: string): ReactNode[] {
+type OnLink = (href: string) => void;
+
+function renderLink(href: string, label: ReactNode, onLink: OnLink, key: string): ReactNode {
+  if (isInternal(href)) {
+    return (
+      <Link key={key} href={href} onClick={() => onLink(href)}>
+        {label}
+      </Link>
+    );
+  }
+  const external = /^https?:/i.test(href);
+  return (
+    <a key={key} href={href} onClick={() => onLink(href)}
+      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+      {label}
+      {external && <span className="visually-hidden"> (opens in a new tab)</span>}
+    </a>
+  );
+}
+
+function inline(text: string, onLink: OnLink, key: string, inLink = false): ReactNode[] {
   const out: ReactNode[] = [];
   let last = 0;
   let n = 0;
   for (const m of text.matchAll(INLINE)) {
-    if (m.index! > last) out.push(text.slice(last, m.index));
+    const index = m.index ?? 0;
+    if (index > last) out.push(text.slice(last, index));
     const k = `${key}-${n++}`;
-    if (m[1] !== undefined) {
-      const href = safeHref(m[2]);
-      if (!href) out.push(m[1]);
-      else {
-        const external = /^https?:/i.test(href);
-        out.push(
-          <a key={k} href={href} onClick={() => onLink(href)}
-            {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-            {m[1]}
-          </a>,
-        );
-      }
-    } else if (m[3] !== undefined) out.push(<strong key={k}>{m[3]}</strong>);
-    else if (m[4] !== undefined) out.push(<code key={k}>{m[4]}</code>);
-    else out.push(<em key={k}>{m[5]}</em>);
-    last = m.index! + m[0].length;
+    const [whole, label, angled, target, bold, code, italic, url, email] = m;
+    if (label !== undefined) {
+      const href = safeHref(angled ?? target ?? "");
+      const content = inline(label, onLink, k, true);
+      out.push(href && !inLink ? renderLink(href, content, onLink, k) : <span key={k}>{content}</span>);
+    } else if (bold !== undefined) {
+      out.push(<strong key={k}>{inline(bold, onLink, k, inLink)}</strong>);
+    } else if (code !== undefined) {
+      out.push(<code key={k}>{code}</code>);
+    } else if (italic !== undefined) {
+      out.push(<em key={k}>{inline(italic, onLink, k, inLink)}</em>);
+    } else {
+      const href = inLink ? null : safeHref(url ?? email ?? "");
+      out.push(href ? renderLink(href, whole, onLink, k) : whole);
+    }
+    last = index + whole.length;
   }
   if (last < text.length) out.push(text.slice(last));
   return out;
 }
 
-export function Markdown({ text, onLink }: { text: string; onLink: (href: string) => void }) {
+/** While an answer is still streaming, show a half-written link as its text, not raw Markdown. */
+function hidePartialLink(text: string): string {
+  return text
+    .replace(/\[([^\]\n]*)\]\([^)\n]*$/, "$1")
+    .replace(/\[([^\]\n]*)\]?$/, "$1");
+}
+
+export function Markdown({ text, onLink, streaming = false }: { text: string; onLink: OnLink; streaming?: boolean }) {
+  const source = streaming ? hidePartialLink(text) : text;
   const blocks: ReactNode[] = [];
   let list: { ordered: boolean; items: string[] } | null = null;
   let para: string[] = [];
@@ -59,7 +109,7 @@ export function Markdown({ text, onLink }: { text: string; onLink: (href: string
     }
   };
 
-  for (const raw of text.split("\n")) {
+  for (const raw of source.split("\n")) {
     const line = raw.trim();
     const bullet = /^[-*•]\s+(.*)$/.exec(line);
     const numbered = /^\d+[.)]\s+(.*)$/.exec(line);
