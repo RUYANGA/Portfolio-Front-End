@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import ShareProject from "@/components/site/ShareProject";
 import { track } from "@/lib/analytics";
 import {
@@ -20,9 +20,9 @@ import {
   Zap,
 } from "@/components/ui/Icons";
 import {
-  BookingInfo,
+  type BookingInfo,
   type MeetingType,
-  BookingResult,
+  type BookingResult,
   dayKey,
   formatDay,
   formatTime,
@@ -409,7 +409,7 @@ export default function BookingFlow({ apiUrl, info, owner, initialType, siteUrl 
                         role="gridcell"
                         className={`bk-day${free ? " is-free" : ""}${key === day ? " is-selected" : ""}${key === todayKey ? " is-today" : ""}`}
                         disabled={!free}
-                        aria-pressed={key === day}
+                        aria-selected={key === day}
                         aria-label={`${i + 1} ${monthLabel}${free ? `, ${byDay.get(key)!.length} times available` : ", unavailable"}`}
                         onClick={() => {
                           setDay(key);

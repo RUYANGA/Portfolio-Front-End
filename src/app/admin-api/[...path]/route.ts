@@ -6,7 +6,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { DJANGO_URL, SESSION_COOKIE } from "@/lib/admin/session";
 
 export const dynamic = "force-dynamic";

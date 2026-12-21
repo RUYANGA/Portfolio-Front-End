@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import { AlertCircle, Mail, Settings, XIcon } from "@/components/ui/Icons";
-import { adminFetch, ApiError } from "@/lib/admin/client";
+import { adminFetch, type ApiError } from "@/lib/admin/client";
 import { useFeedback } from "./Feedback";
 
 type Booking = {

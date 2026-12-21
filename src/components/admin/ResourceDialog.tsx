@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { XIcon } from "@/components/ui/Icons";
 import { adminFetch, ApiError, buildBody, type FormValues } from "@/lib/admin/client";
 import type { Record_, Resource } from "@/lib/admin/resources";

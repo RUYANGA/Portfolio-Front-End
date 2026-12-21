@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ChevronDown, ChevronUp, Plus, SocialIcon, Trash } from "@/components/ui/Icons";
-import { adminFetch, ApiError, buildBody, type FormValues } from "@/lib/admin/client";
+import { adminFetch, type ApiError, buildBody, type FormValues } from "@/lib/admin/client";
 import { PROFILE_SECTIONS } from "@/lib/admin/resources";
 import { useFeedback } from "./Feedback";
 import ResourceForm from "./ResourceForm";

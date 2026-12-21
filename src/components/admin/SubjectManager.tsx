@@ -1,8 +1,8 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Pencil, Plus, Trash, XIcon } from "@/components/ui/Icons";
-import { adminFetch, ApiError } from "@/lib/admin/client";
+import { adminFetch, type ApiError } from "@/lib/admin/client";
 import { useFeedback } from "./Feedback";
 
 type Subject = { id: number; label: string; is_active: boolean; order: number };
