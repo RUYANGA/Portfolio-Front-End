@@ -11,6 +11,18 @@ npm run dev                    # http://localhost:3000, dashboard at /admin
 npx tsc --noEmit               # type-check
 ```
 
+## Code quality
+
+```bash
+npm run typecheck   # TypeScript, no emit
+npm run lint        # ESLint (Next.js core web vitals + TypeScript rules), fails on any warning
+npm run lint:fix    # apply the automatic fixes
+npm run check       # both
+```
+
+ESLint settings are in `.eslintrc.json`. CI (`.github/workflows/ci.yml`) runs the type-check,
+lint and a production build on every pull request and every push to `main`.
+
 ## Deploy to Vercel
 
 1. Import the repository in Vercel and set **Root Directory** to `frontend`.

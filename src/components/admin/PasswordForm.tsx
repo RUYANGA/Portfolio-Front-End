@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { adminFetch, ApiError } from "@/lib/admin/client";
+import { adminFetch, type ApiError } from "@/lib/admin/client";
 import { useFeedback } from "./Feedback";
 
 export default function PasswordForm() {

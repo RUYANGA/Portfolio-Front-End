@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { AlertCircle, ArrowUpRight, Check, Clock, Plus, Trash } from "@/components/ui/Icons";
-import { adminFetch, ApiError } from "@/lib/admin/client";
+import { adminFetch, type ApiError } from "@/lib/admin/client";
 import type { Field } from "@/lib/admin/resources";
 import { FieldControl } from "./Fields";
 import { useFeedback } from "./Feedback";

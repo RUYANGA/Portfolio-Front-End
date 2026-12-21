@@ -4,9 +4,6 @@ import type { Lab, Portfolio, Project, ProjectStatus } from "./types";
 
 const API_URL = (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
 
-/** Pages rebuild in the background at most once a minute, so admin edits appear without a redeploy. */
-const REVALIDATE_SECONDS = 60;
-
 const STATUS_LABELS: Record<ProjectStatus, string> = {
   production: "In production",
   completed: "Completed",

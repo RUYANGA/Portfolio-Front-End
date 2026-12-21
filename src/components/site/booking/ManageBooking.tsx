@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import type { BookingResult } from "@/lib/api/booking";
 import { formatDay, formatTime, zoneOffset } from "@/lib/api/booking";
 

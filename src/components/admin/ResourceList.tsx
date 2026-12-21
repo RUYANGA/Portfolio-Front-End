@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, ChevronUp, Eye, Pencil, Plus, Search, Trash, XIcon } from "@/components/ui/Icons";
-import { adminFetch, ApiError } from "@/lib/admin/client";
+import { adminFetch, type ApiError } from "@/lib/admin/client";
 import { getResource, type Field, type Record_ } from "@/lib/admin/resources";
 import { useFeedback } from "./Feedback";
 import ResourceDialog from "./ResourceDialog";

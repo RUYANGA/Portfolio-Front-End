@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
 /** Sends visitors without a session to the sign-in page. The panel itself re-checks the token with the API. */
 export function middleware(req: NextRequest) {

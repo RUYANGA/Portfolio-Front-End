@@ -1,6 +1,5 @@
 import {
   enqueueMutation,
-  getCachedResponse,
   listConflicts,
   listMutations,
   logConflict,

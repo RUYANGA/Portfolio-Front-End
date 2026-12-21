@@ -4,7 +4,7 @@
  * it to Django with the shared ANALYTICS_KEY. The IP is only used there to build an anonymous
  * daily hash and is never stored.
  */
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { DJANGO_URL, SESSION_COOKIE } from "@/lib/admin/session";
 
 export const dynamic = "force-dynamic";

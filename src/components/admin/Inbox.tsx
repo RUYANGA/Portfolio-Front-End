@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { InboxIcon, Mail, Reply, Trash } from "@/components/ui/Icons";
-import { adminFetch, ApiError } from "@/lib/admin/client";
+import { adminFetch, type ApiError } from "@/lib/admin/client";
 import { useFeedback } from "./Feedback";
 
 type Message = { id: number; name: string; email: string; subject: string; message: string; is_read: boolean; created_at: string };
