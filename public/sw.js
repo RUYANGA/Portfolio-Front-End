@@ -4,7 +4,7 @@ const PAGE_CACHE = "merci-pages-v4";
 const ASSET_CACHE = "merci-assets-v4";
 const DATA_CACHE = "merci-data-v4";
 
-const SENSITIVE = /\/auth\/|\/analytics\/|\/preview|\/overview|\/messages|\/bookings|\/visit/;
+const SENSITIVE = /\/auth\/|\/analytics\/|\/assistant\/|\/preview|\/overview|\/messages|\/bookings|\/visit/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
