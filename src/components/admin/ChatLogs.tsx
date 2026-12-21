@@ -1,0 +1,354 @@
+"use client";
+
+import { type MouseEvent, useCallback, useEffect, useState } from "react";
+import { AlertCircle, BarChart, Clock, InboxIcon, Search, Trash, Zap } from "@/components/ui/Icons";
+import { Markdown } from "@/components/site/assistant/markdown";
+import { adminFetch, type ApiError } from "@/lib/admin/client";
+import { useFeedback } from "./Feedback";
+
+type Outcome = "answered" | "truncated" | "declined" | "error";
+
+type Summary = {
+  days: number;
+  questions: number;
+  conversations: number;
+  answered: number;
+  declined: number;
+  truncated: number;
+  errors: number;
+  avg_duration_ms: number;
+  input_tokens: number;
+  output_tokens: number;
+  per_day: { day: string; questions: number }[];
+};
+
+type Conversation = {
+  key: string;
+  first_question: string;
+  last_question: string;
+  questions: number;
+  issues: number;
+  outcome: Outcome;
+  started_at: string;
+  last_at: string;
+};
+
+type Exchange = {
+  id: number;
+  question: string;
+  answer: string;
+  outcome: Outcome;
+  model: string;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  duration_ms: number | null;
+  created_at: string;
+};
+
+type Page = { count: number; page: number; page_size: number; results: Conversation[] };
+
+const PERIODS = [7, 30, 90, 365] as const;
+
+const OUTCOMES: Record<Outcome, { label: string; tone: string }> = {
+  answered: { label: "Answered", tone: "is-live" },
+  truncated: { label: "Cut off", tone: "is-warn" },
+  declined: { label: "Declined", tone: "is-warn" },
+  error: { label: "Error", tone: "is-error" },
+};
+
+const dateTime = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+const seconds = (ms: number | null) => (ms == null ? "–" : `${(ms / 1000).toFixed(1)} s`);
+const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "–");
+const compact = (n: number) => new Intl.NumberFormat(undefined, { notation: "compact" }).format(n);
+
+function OutcomeBadge({ outcome }: { outcome: Outcome }) {
+  const { label, tone } = OUTCOMES[outcome];
+  return <span className={`adm-badge ${tone}`}>{label}</span>;
+}
+
+/** Questions per day as a small bar chart, with the numbers available to screen readers. */
+function Activity({ summary }: { summary: Summary }) {
+  const max = Math.max(1, ...summary.per_day.map((d) => d.questions));
+  if (!summary.per_day.length) return null;
+  return (
+    <figure className="adm-card adm-chat-activity">
+      <figcaption>Questions per day</figcaption>
+      <ol aria-label="Questions per day">
+        {summary.per_day.map((d) => (
+          <li key={d.day} title={`${shortDate(d.day)}: ${d.questions}`}>
+            <span style={{ height: `${Math.max(6, (d.questions / max) * 100)}%` }} aria-hidden="true" />
+            <span className="visually-hidden">
+              {shortDate(d.day)}: {d.questions} question{d.questions === 1 ? "" : "s"}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </figure>
+  );
+}
+
+/**
+ * What visitors asked the site's AI assistant: totals for a period, conversations grouped by chat
+ * session (search, issues filter, pages), and the full transcript of the open conversation.
+ */
+export default function ChatLogs() {
+  const { toast, confirm } = useFeedback();
+  const [days, setDays] = useState<number>(30);
+  const [filter, setFilter] = useState<"all" | "issues">("all");
+  const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [page, setPage] = useState<Page | null>(null);
+  const [items, setItems] = useState<Conversation[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [exchanges, setExchanges] = useState<Exchange[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  // Wait for a pause in typing before searching.
+  useEffect(() => {
+    const id = window.setTimeout(() => setSearch(query.trim()), 300);
+    return () => window.clearTimeout(id);
+  }, [query]);
+
+  const load = useCallback(
+    async (pageNumber: number) => {
+      setLoading(true);
+      try {
+        const params = new URLSearchParams({ days: String(days), page: String(pageNumber) });
+        if (search) params.set("q", search);
+        if (filter === "issues") params.set("outcome", "issues");
+        const [nextSummary, nextPage] = await Promise.all([
+          pageNumber === 1 ? adminFetch<Summary>(`assistant/summary/?days=${days}`) : Promise.resolve(null),
+          adminFetch<Page>(`assistant/conversations/?${params}`),
+        ]);
+        if (nextSummary) setSummary(nextSummary);
+        setPage(nextPage);
+        setItems((prev) => (pageNumber === 1 ? nextPage.results : [...prev, ...nextPage.results]));
+        setError("");
+      } catch (e) {
+        setError((e as ApiError).message);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [days, search, filter],
+  );
+
+  useEffect(() => {
+    void load(1);
+  }, [load]);
+
+  useEffect(() => {
+    if (!selected) return setExchanges(null);
+    let active = true;
+    setExchanges(null);
+    adminFetch<{ exchanges: Exchange[] }>(`assistant/conversations/${encodeURIComponent(selected)}/`)
+      .then((data) => active && setExchanges(data.exchanges))
+      .catch((e: ApiError) => active && toast(e.message, "error"));
+    return () => {
+      active = false;
+    };
+  }, [selected, toast]);
+
+  async function remove(conversation: Conversation) {
+    const ok = await confirm({
+      title: "Delete this conversation?",
+      message: `All ${conversation.questions} question${conversation.questions === 1 ? "" : "s"} and answers will be removed.`,
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await adminFetch(`assistant/conversations/${encodeURIComponent(conversation.key)}/`, { method: "DELETE" });
+      setItems((all) => all.filter((c) => c.key !== conversation.key));
+      setSelected(null);
+      toast("Conversation deleted.");
+      void load(1);
+    } catch (e) {
+      toast((e as ApiError).message, "error");
+    }
+  }
+
+  // Links in answers point at the public site: open them in a new tab, never leave the dashboard.
+  function openLinksInNewTab(e: MouseEvent<HTMLElement>) {
+    const link = (e.target as HTMLElement).closest("a");
+    if (!link) return;
+    e.preventDefault();
+    window.open(link.href, "_blank", "noopener,noreferrer");
+  }
+
+  const current = items.find((c) => c.key === selected) ?? null;
+  const issues = summary ? summary.declined + summary.truncated + summary.errors : 0;
+  const more = page ? page.page * page.page_size < page.count : false;
+
+  return (
+    <>
+      <header className="adm-page-head">
+        <div>
+          <h1>AI chats</h1>
+          <p>What visitors asked &ldquo;Ask Merci&rsquo;s AI&rdquo; and how it answered. No IP address or location is stored.</p>
+        </div>
+        <div className="adm-page-actions">
+          <div className="adm-segmented" role="tablist" aria-label="Period">
+            {PERIODS.map((d) => (
+              <button key={d} type="button" role="tab" aria-selected={days === d} onClick={() => setDays(d)}>
+                {d === 365 ? "1 year" : `${d} days`}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      {error && <div className="adm-alert is-error">{error}</div>}
+
+      <div className="adm-card adm-kpis adm-chat-kpis">
+        <div className="adm-kpi">
+          <span className="adm-kpi-label">
+            <InboxIcon size={15} /> Conversations
+          </span>
+          <strong>{summary?.conversations ?? "–"}</strong>
+          <span className="adm-kpi-note">{summary ? `${summary.questions} questions` : " "}</span>
+        </div>
+        <div className="adm-kpi">
+          <span className="adm-kpi-label">
+            <BarChart size={15} /> Answered
+          </span>
+          <strong>{summary ? percent(summary.answered, summary.questions) : "–"}</strong>
+          <span className="adm-kpi-note">{summary ? `${summary.answered} of ${summary.questions}` : " "}</span>
+        </div>
+        <div className={`adm-kpi${issues ? " is-highlight" : ""}`}>
+          <span className="adm-kpi-label">
+            <AlertCircle size={15} /> Needs a look
+          </span>
+          <strong>{summary ? issues : "–"}</strong>
+          <span className="adm-kpi-note">
+            {summary ? `${summary.declined} declined · ${summary.truncated} cut off · ${summary.errors} error${summary.errors === 1 ? "" : "s"}` : " "}
+          </span>
+        </div>
+        <div className="adm-kpi">
+          <span className="adm-kpi-label">
+            <Clock size={15} /> Average answer
+          </span>
+          <strong>{summary ? seconds(summary.avg_duration_ms) : "–"}</strong>
+          <span className="adm-kpi-note">
+            <Zap size={12} /> {summary ? `${compact(summary.input_tokens + summary.output_tokens)} tokens` : " "}
+          </span>
+        </div>
+      </div>
+
+      {summary && <Activity summary={summary} />}
+
+      <div className="adm-list-toolbar adm-chat-toolbar">
+        <label className="adm-search">
+          <Search size={16} />
+          <input
+            type="search"
+            placeholder="Search questions and answers"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search questions and answers"
+          />
+        </label>
+        <div className="adm-segmented" role="tablist" aria-label="Show">
+          <button type="button" role="tab" aria-selected={filter === "all"} onClick={() => setFilter("all")}>
+            All
+          </button>
+          <button type="button" role="tab" aria-selected={filter === "issues"} onClick={() => setFilter("issues")}>
+            Needs a look {issues > 0 && <span className="adm-nav-badge">{issues}</span>}
+          </button>
+        </div>
+      </div>
+
+      <div className="adm-card adm-inbox">
+        <div className="adm-inbox-list">
+          <ul aria-label="Conversations">
+            {!page && !error && <li className="adm-muted adm-inbox-empty">Loading…</li>}
+            {page && items.length === 0 && (
+              <li className="adm-inbox-empty">
+                <InboxIcon size={28} />
+                <span>{search || filter === "issues" ? "No conversations match." : "No questions in this period yet."}</span>
+              </li>
+            )}
+            {items.map((c) => (
+              <li key={c.key}>
+                <button
+                  type="button"
+                  className={`adm-inbox-item${c.key === selected ? " is-active" : ""}`}
+                  onClick={() => setSelected(c.key)}
+                  aria-current={c.key === selected ? "true" : undefined}
+                >
+                  <span className="adm-inbox-top">
+                    <strong>
+                      {c.questions} question{c.questions === 1 ? "" : "s"}
+                    </strong>
+                    <time dateTime={c.last_at}>{shortDate(c.last_at)}</time>
+                  </span>
+                  <span className="adm-inbox-subject">{c.first_question}</span>
+                  <span className="adm-chat-item-foot">
+                    <OutcomeBadge outcome={c.outcome} />
+                    {c.questions > 1 && <span className="adm-inbox-preview">Last: {c.last_question}</span>}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {more && (
+            <button type="button" className="button button-secondary button-sm adm-chat-more" onClick={() => load((page?.page ?? 1) + 1)} disabled={loading}>
+              {loading ? "Loading…" : "Show more"}
+            </button>
+          )}
+        </div>
+
+        <article className="adm-inbox-view" aria-live="polite">
+          {current ? (
+            <>
+              <header>
+                <h2>{current.first_question}</h2>
+                <p>
+                  {current.questions} question{current.questions === 1 ? "" : "s"} · {dateTime(current.started_at)}
+                  {current.last_at !== current.started_at && ` – ${time(current.last_at)}`}
+                </p>
+              </header>
+              <div className="adm-chat-transcript" onClick={openLinksInNewTab}>
+                {!exchanges && <p className="adm-muted">Loading…</p>}
+                {exchanges?.map((x) => (
+                  <section key={x.id} className="adm-chat-turn">
+                    <p className="adm-chat-question">
+                      <span className="visually-hidden">Visitor: </span>
+                      {x.question}
+                    </p>
+                    <div className="adm-chat-answer">
+                      <span className="visually-hidden">Assistant: </span>
+                      {x.answer ? <Markdown text={x.answer} onLink={() => {}} /> : <p className="adm-muted">No answer was given.</p>}
+                    </div>
+                    <p className="adm-chat-meta">
+                      <OutcomeBadge outcome={x.outcome} />
+                      <time dateTime={x.created_at}>{time(x.created_at)}</time>
+                      <span>{seconds(x.duration_ms)}</span>
+                      {x.input_tokens != null && <span>{compact((x.input_tokens ?? 0) + (x.output_tokens ?? 0))} tokens</span>}
+                      {x.model && <span>{x.model}</span>}
+                    </p>
+                  </section>
+                ))}
+              </div>
+              <footer>
+                <button type="button" className="button button-secondary button-sm adm-text-danger" onClick={() => remove(current)}>
+                  <Trash size={15} /> Delete conversation
+                </button>
+              </footer>
+            </>
+          ) : (
+            <div className="adm-inbox-placeholder">
+              <InboxIcon size={32} />
+              <p>Select a conversation to read it.</p>
+            </div>
+          )}
+        </article>
+      </div>
+    </>
+  );
+}

@@ -21,6 +21,7 @@ import {
   Settings,
   ListIcon,
   UserIcon,
+  Zap,
 } from "@/components/ui/Icons";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import type { AdminUser } from "@/lib/admin/session";
@@ -42,6 +43,7 @@ const NAV: { title: string; items: NavItem[] }[] = [
       { href: "/admin", label: "Overview", icon: LayoutGrid, exact: true },
       { href: "/admin/analytics", label: "Analytics", icon: BarChart },
       { href: "/admin/messages", label: "Messages", icon: InboxIcon, count: "unread_messages", badge: true },
+      { href: "/admin/ai-chats", label: "AI chats", icon: Zap },
       { href: "/admin/contact-subjects", label: "Contact subjects", icon: ListIcon },
     ],
   },
@@ -77,6 +79,7 @@ const LABELS: Record<string, string> = {
   education: "Education",
   certifications: "Certifications",
   messages: "Messages",
+  "ai-chats": "AI chats",
   "contact-subjects": "Contact subjects",
   bookings: "Bookings",
   "meeting-types": "Meeting types",
