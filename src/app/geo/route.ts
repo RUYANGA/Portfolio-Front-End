@@ -1,0 +1,35 @@
+/**
+ * The visitor's approximate country and city, from the headers Vercel adds for every request
+ * (derived from the IP). Used by the AI assistant to answer dates and times in local time.
+ * The IP itself is never read or passed on, and nothing is stored.
+ */
+import { type NextRequest, NextResponse } from "next/server";
+
+export const dynamic = "force-dynamic";
+
+function decode(value: string | null) {
+  if (!value) return "";
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function countryName(code: string) {
+  if (!/^[A-Z]{2}$/.test(code) || code === "XX" || code === "T1") return "";
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function GET(req: NextRequest) {
+  const h = req.headers;
+  const code = (h.get("x-vercel-ip-country") || h.get("cf-ipcountry") || "").toUpperCase();
+  return NextResponse.json(
+    { country: countryName(code), city: decode(h.get("x-vercel-ip-city")).slice(0, 80) },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
+}
