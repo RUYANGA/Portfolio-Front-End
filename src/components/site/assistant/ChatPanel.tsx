@@ -55,7 +55,7 @@ export default function ChatPanel({ apiUrl, name, open, onClose }: Props) {
 
   const starters = [
     `What's ${name}'s backend experience?`,
-    "Tell me about Agribridge",
+    `Tell me about ${name}'s projects`,
     "Which AWS projects has he done?",
     `How can I hire or book a call with ${name}?`,
   ];
