@@ -237,7 +237,7 @@ export default function ChatPanel({ apiUrl, name, open, onClose }: Props) {
             ) : m.content ? (
               <div key={i} className="assistant-msg is-bot">
                 <span className="visually-hidden">Assistant: </span>
-                <Markdown text={m.content} onLink={onLink} />
+                <Markdown text={m.content} onLink={onLink} streaming={busy && i === messages.length - 1} />
               </div>
             ) : null,
           )}
