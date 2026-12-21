@@ -5,6 +5,27 @@ import { XIcon } from "@/components/ui/Icons";
 import { Markdown } from "./markdown";
 
 type Message = { role: "user" | "assistant"; content: string };
+type Visitor = { time_zone: string; city: string; country: string };
+
+/**
+ * Where the visitor is, so the assistant can give dates and times in their local time: the
+ * browser's time zone plus the approximate city and country from /geo. Best effort: anything
+ * missing is just left out, and it never delays a question by more than a moment.
+ */
+function locate(): Promise<Visitor> {
+  let time_zone = "";
+  try {
+    time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+  } catch {
+    /* very old browsers */
+  }
+  type Place = { city?: string; country?: string };
+  const place: Promise<Place> = fetch("/geo", { cache: "no-store" })
+    .then((res) => (res.ok ? (res.json() as Promise<Place>) : {}))
+    .catch(() => ({}));
+  const timeout = new Promise<Place>((resolve) => setTimeout(() => resolve({}), 1500));
+  return Promise.race([place, timeout]).then((p) => ({ time_zone, city: p.city ?? "", country: p.country ?? "" }));
+}
 type Stored = { sessionId: string; messages: Message[] };
 
 const STORAGE_KEY = "assistant-chat-v1";
@@ -44,6 +65,7 @@ export default function ChatPanel({ apiUrl, name, open, onClose }: Props) {
   const input = useRef<HTMLTextAreaElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const abort = useRef<AbortController | null>(null);
+  const visitor = useRef<Promise<Visitor> | null>(null);
   const titleId = useId();
   const noticeId = useId();
 
@@ -110,10 +132,12 @@ export default function ChatPanel({ apiUrl, name, open, onClose }: Props) {
     let answer = "";
 
     try {
+      visitor.current ??= locate(); // once per page: the place doesn't change mid-visit
+      const where = await visitor.current;
       const res = await fetch(`${apiUrl.replace(/\/$/, "")}/api/assistant/chat/`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-        body: JSON.stringify({ messages: history, session_id: sessionId }),
+        body: JSON.stringify({ messages: history, session_id: sessionId, visitor: where }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
