@@ -5,7 +5,7 @@ import { XIcon } from "@/components/ui/Icons";
 import { Markdown } from "./markdown";
 
 type Message = { role: "user" | "assistant"; content: string };
-type Visitor = { time_zone: string; city: string; country: string };
+type Visitor = { time_zone: string; city: string; country: string; country_code: string };
 
 /**
  * Where the visitor is, so the assistant can give dates and times in their local time: the
@@ -19,12 +19,17 @@ function locate(): Promise<Visitor> {
   } catch {
     /* very old browsers */
   }
-  type Place = { city?: string; country?: string };
+  type Place = { city?: string; country?: string; country_code?: string };
   const place: Promise<Place> = fetch("/geo", { cache: "no-store" })
     .then((res) => (res.ok ? (res.json() as Promise<Place>) : {}))
     .catch(() => ({}));
   const timeout = new Promise<Place>((resolve) => setTimeout(() => resolve({}), 1500));
-  return Promise.race([place, timeout]).then((p) => ({ time_zone, city: p.city ?? "", country: p.country ?? "" }));
+  return Promise.race([place, timeout]).then((p) => ({
+    time_zone,
+    city: p.city ?? "",
+    country: p.country ?? "",
+    country_code: p.country_code ?? "",
+  }));
 }
 type Stored = { sessionId: string; messages: Message[] };
 

@@ -1,10 +1,14 @@
 "use client";
 
 import { type MouseEvent, useCallback, useEffect, useState } from "react";
-import { AlertCircle, BarChart, Clock, InboxIcon, Search, Trash, Zap } from "@/components/ui/Icons";
+import { AlertCircle, BarChart, Clock, Globe, InboxIcon, MapPin, Search, Trash, XIcon, Zap } from "@/components/ui/Icons";
 import { Markdown } from "@/components/site/assistant/markdown";
 import { adminFetch, type ApiError } from "@/lib/admin/client";
+import { countryName, flag } from "./analytics/format";
 import { useFeedback } from "./Feedback";
+
+/** Approximate, from the visitor's connection (never an IP address). Empty when unknown. */
+type Place = { country_code: string; country: string; city: string };
 
 type Outcome = "answered" | "truncated" | "declined" | "error";
 
@@ -20,9 +24,10 @@ type Summary = {
   input_tokens: number;
   output_tokens: number;
   per_day: { day: string; questions: number }[];
+  countries: { country_code: string; country: string; questions: number }[];
 };
 
-type Conversation = {
+type Conversation = Place & {
   key: string;
   first_question: string;
   last_question: string;
@@ -33,7 +38,7 @@ type Conversation = {
   last_at: string;
 };
 
-type Exchange = {
+type Exchange = Place & {
   id: number;
   question: string;
   answer: string;
@@ -69,6 +74,53 @@ function OutcomeBadge({ outcome }: { outcome: Outcome }) {
   return <span className={`adm-badge ${tone}`}>{label}</span>;
 }
 
+const placeName = (p: Place) => [p.city, p.country || (p.country_code && countryName(p.country_code))].filter(Boolean).join(", ");
+
+/** Flag and "City, Country" for where a chat came from. */
+function Location({ place, compact = false }: { place: Place; compact?: boolean }) {
+  const name = placeName(place);
+  if (!name) return compact ? null : <span className="adm-chat-place is-unknown">Location unknown</span>;
+  return (
+    <span className="adm-chat-place" title={`Approximate location: ${name}`}>
+      <span aria-hidden="true">{flag(place.country_code)}</span>
+      <span>{name}</span>
+    </span>
+  );
+}
+
+/** The countries most questions came from; click one to show only its conversations. */
+function Countries({ summary, active, onPick }: { summary: Summary; active: string; onPick: (code: string) => void }) {
+  const total = summary.countries.reduce((n, c) => n + c.questions, 0);
+  return (
+    <section className="adm-card adm-chat-countries" aria-labelledby="adm-chat-countries-title">
+      <h2 id="adm-chat-countries-title">
+        <Globe size={15} /> Top countries
+      </h2>
+      {summary.countries.length === 0 ? (
+        <p className="adm-muted">No locations yet.</p>
+      ) : (
+        <ul>
+          {summary.countries.map((c) => (
+            <li key={c.country_code}>
+              <button
+                type="button"
+                className={c.country_code === active ? "is-active" : undefined}
+                aria-pressed={c.country_code === active}
+                onClick={() => onPick(c.country_code === active ? "" : c.country_code)}
+              >
+                <span aria-hidden="true">{flag(c.country_code)}</span>
+                <span className="adm-chat-country-name">{c.country || countryName(c.country_code)}</span>
+                <span className="adm-chat-country-count">{c.questions}</span>
+                <span className="adm-chat-country-bar" style={{ width: `${(c.questions / Math.max(total, 1)) * 100}%` }} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /** Questions per day as a small bar chart, with the numbers available to screen readers. */
 function Activity({ summary }: { summary: Summary }) {
   const max = Math.max(1, ...summary.per_day.map((d) => d.questions));
@@ -98,6 +150,7 @@ export default function ChatLogs() {
   const { toast, confirm } = useFeedback();
   const [days, setDays] = useState<number>(30);
   const [filter, setFilter] = useState<"all" | "issues">("all");
+  const [country, setCountry] = useState("");
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -121,6 +174,7 @@ export default function ChatLogs() {
         const params = new URLSearchParams({ days: String(days), page: String(pageNumber) });
         if (search) params.set("q", search);
         if (filter === "issues") params.set("outcome", "issues");
+        if (country) params.set("country", country);
         const [nextSummary, nextPage] = await Promise.all([
           pageNumber === 1 ? adminFetch<Summary>(`assistant/summary/?days=${days}`) : Promise.resolve(null),
           adminFetch<Page>(`assistant/conversations/?${params}`),
@@ -135,7 +189,7 @@ export default function ChatLogs() {
         setLoading(false);
       }
     },
-    [days, search, filter],
+    [days, search, filter, country],
   );
 
   useEffect(() => {
@@ -173,6 +227,25 @@ export default function ChatLogs() {
     }
   }
 
+  async function removeAll() {
+    const ok = await confirm({
+      title: "Delete all AI chat logs?",
+      message: "Every question and answer ever logged, from all periods, will be removed. This can't be undone.",
+      confirmLabel: "Delete all",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const { deleted } = await adminFetch<{ deleted: number }>("assistant/conversations/", { method: "DELETE" });
+      setItems([]);
+      setSelected(null);
+      toast(`Deleted ${deleted} chat log${deleted === 1 ? "" : "s"}.`);
+      void load(1);
+    } catch (e) {
+      toast((e as ApiError).message, "error");
+    }
+  }
+
   // Links in answers point at the public site: open them in a new tab, never leave the dashboard.
   function openLinksInNewTab(e: MouseEvent<HTMLElement>) {
     const link = (e.target as HTMLElement).closest("a");
@@ -190,7 +263,10 @@ export default function ChatLogs() {
       <header className="adm-page-head">
         <div>
           <h1>AI chats</h1>
-          <p>What visitors asked &ldquo;Ask Merci&rsquo;s AI&rdquo; and how it answered. No IP address or location is stored.</p>
+          <p>
+            What visitors asked &ldquo;Ask Merci&rsquo;s AI&rdquo;, how it answered and roughly where they were. Locations are
+            approximate, from the connection; no IP address is stored.
+          </p>
         </div>
         <div className="adm-page-actions">
           <div className="adm-segmented" role="tablist" aria-label="Period">
@@ -200,6 +276,9 @@ export default function ChatLogs() {
               </button>
             ))}
           </div>
+          <button type="button" className="button button-secondary button-sm adm-text-danger" onClick={removeAll}>
+            <Trash size={15} /> Delete all
+          </button>
         </div>
       </header>
 
@@ -240,7 +319,12 @@ export default function ChatLogs() {
         </div>
       </div>
 
-      {summary && <Activity summary={summary} />}
+      {summary && (
+        <div className="adm-chat-insights">
+          <Activity summary={summary} />
+          <Countries summary={summary} active={country} onPick={setCountry} />
+        </div>
+      )}
 
       <div className="adm-list-toolbar adm-chat-toolbar">
         <label className="adm-search">
@@ -261,6 +345,11 @@ export default function ChatLogs() {
             Needs a look {issues > 0 && <span className="adm-nav-badge">{issues}</span>}
           </button>
         </div>
+        {country && (
+          <button type="button" className="adm-chat-chip" onClick={() => setCountry("")} aria-label={`Stop filtering by ${countryName(country)}`}>
+            <span aria-hidden="true">{flag(country)}</span> {countryName(country)} <XIcon size={13} />
+          </button>
+        )}
       </div>
 
       <div className="adm-card adm-inbox">
@@ -270,7 +359,7 @@ export default function ChatLogs() {
             {page && items.length === 0 && (
               <li className="adm-inbox-empty">
                 <InboxIcon size={28} />
-                <span>{search || filter === "issues" ? "No conversations match." : "No questions in this period yet."}</span>
+                <span>{search || filter === "issues" || country ? "No conversations match." : "No questions in this period yet."}</span>
               </li>
             )}
             {items.map((c) => (
@@ -290,8 +379,9 @@ export default function ChatLogs() {
                   <span className="adm-inbox-subject">{c.first_question}</span>
                   <span className="adm-chat-item-foot">
                     <OutcomeBadge outcome={c.outcome} />
-                    {c.questions > 1 && <span className="adm-inbox-preview">Last: {c.last_question}</span>}
+                    <Location place={c} compact />
                   </span>
+                  {c.questions > 1 && <span className="adm-inbox-preview">Last: {c.last_question}</span>}
                 </button>
               </li>
             ))}
@@ -311,6 +401,9 @@ export default function ChatLogs() {
                 <p>
                   {current.questions} question{current.questions === 1 ? "" : "s"} · {dateTime(current.started_at)}
                   {current.last_at !== current.started_at && ` – ${time(current.last_at)}`}
+                </p>
+                <p className="adm-chat-from">
+                  <MapPin size={14} /> <Location place={current} />
                 </p>
               </header>
               <div className="adm-chat-transcript" onClick={openLinksInNewTab}>
