@@ -68,3 +68,19 @@ src/
 
 To make a new field editable in the dashboard, expose it in the backend admin serializer and add
 it to the matching resource in `src/lib/admin/resources.ts`.
+
+## AI assistant ("Ask Merci's AI")
+
+A chat button in the bottom-right corner of every public page (`src/app/(site)/layout.tsx`).
+It opens a panel, or a full-screen sheet on phones, that answers questions about the portfolio.
+
+- `src/components/site/assistant/AssistantLauncher.tsx`: the button. The panel's code loads
+  only on hover, focus or click, so the page's first load stays small.
+- `ChatPanel.tsx`: the conversation. It streams answers from the API's `POST /api/assistant/chat/`,
+  keeps the chat in `sessionStorage` for the tab, and is keyboard and screen-reader accessible
+  (native `<dialog>`: focus trap, Esc to close).
+- `markdown.tsx`: renders answers' links, lists, bold and code safely (no raw HTML).
+- `src/styles/assistant.css`: styles built on the site's theme tokens, with reduced motion respected.
+
+There's no extra setting on this side: the chat uses `NEXT_PUBLIC_API_URL`. The model, key and
+answering rules live in the backend (see its README, "AI assistant").
