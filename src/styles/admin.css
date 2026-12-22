@@ -3029,6 +3029,83 @@ button.adm-row-main {
 }
 
 /* ---------- AI chats ---------- */
+
+/* Live badge: new questions appear on their own. */
+.adm-chat-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-left: 0.6rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.adm-chat-live.is-live {
+  color: var(--live-text);
+  background: var(--live-soft);
+  border-color: color-mix(in srgb, var(--live) 30%, transparent);
+}
+
+.adm-chat-live-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+
+.adm-chat-live.is-live .adm-chat-live-dot {
+  background: var(--live);
+  animation: adm-chat-pulse 2s infinite;
+}
+
+@keyframes adm-chat-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 60%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+/* A conversation that just got a new question. */
+.adm-inbox-item.is-fresh {
+  animation: adm-chat-fresh 8s ease-out;
+}
+
+@keyframes adm-chat-fresh {
+  0%,
+  40% {
+    background: var(--live-soft);
+  }
+}
+
+.adm-chat-new {
+  margin-left: 0.45rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--live-soft);
+  color: var(--live-text);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-chat-live.is-live .adm-chat-live-dot,
+  .adm-inbox-item.is-fresh {
+    animation: none;
+  }
+}
 .adm-chat-kpis {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
