@@ -100,21 +100,19 @@ function Countries({ summary, active, onPick }: { summary: Summary; active: stri
         <p className="adm-muted">No locations yet.</p>
       ) : (
         <ul>
-          {summary.countries.map((c) => (
-            <li key={c.country_code}>
-              <button
-                type="button"
-                className={c.country_code === active ? "is-active" : undefined}
-                aria-pressed={c.country_code === active}
-                onClick={() => onPick(c.country_code === active ? "" : c.country_code)}
-              >
-                <span aria-hidden="true">{flag(c.country_code)}</span>
-                <span className="adm-chat-country-name">{c.country || countryName(c.country_code)}</span>
-                <span className="adm-chat-country-count">{c.questions}</span>
-                <span className="adm-chat-country-bar" style={{ width: `${(c.questions / Math.max(total, 1)) * 100}%` }} aria-hidden="true" />
-              </button>
-            </li>
-          ))}
+          {summary.countries.map((c) => {
+            const id = c.country_code || c.country; // older widgets sent only the country name
+            return (
+              <li key={id}>
+                <button type="button" className={id === active ? "is-active" : undefined} aria-pressed={id === active} onClick={() => onPick(id === active ? "" : id)}>
+                  <span aria-hidden="true">{flag(c.country_code)}</span>
+                  <span className="adm-chat-country-name">{c.country || countryName(c.country_code)}</span>
+                  <span className="adm-chat-country-count">{c.questions}</span>
+                  <span className="adm-chat-country-bar" style={{ width: `${(c.questions / Math.max(total, 1)) * 100}%` }} aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
@@ -257,6 +255,7 @@ export default function ChatLogs() {
   const current = items.find((c) => c.key === selected) ?? null;
   const issues = summary ? summary.declined + summary.truncated + summary.errors : 0;
   const more = page ? page.page * page.page_size < page.count : false;
+  const countryLabel = country.length === 2 ? countryName(country) : country; // a code, or a name
 
   return (
     <>
@@ -290,7 +289,7 @@ export default function ChatLogs() {
             <InboxIcon size={15} /> Conversations
           </span>
           <strong>{summary?.conversations ?? "–"}</strong>
-          <span className="adm-kpi-note">{summary ? `${summary.questions} questions` : " "}</span>
+          <span className="adm-kpi-note">{summary ? `${summary.questions} question${summary.questions === 1 ? "" : "s"}` : " "}</span>
         </div>
         <div className="adm-kpi">
           <span className="adm-kpi-label">
@@ -346,8 +345,8 @@ export default function ChatLogs() {
           </button>
         </div>
         {country && (
-          <button type="button" className="adm-chat-chip" onClick={() => setCountry("")} aria-label={`Stop filtering by ${countryName(country)}`}>
-            <span aria-hidden="true">{flag(country)}</span> {countryName(country)} <XIcon size={13} />
+          <button type="button" className="adm-chat-chip" onClick={() => setCountry("")} aria-label={`Stop filtering by ${countryLabel}`}>
+            <span aria-hidden="true">{flag(country)}</span> {countryLabel} <XIcon size={13} />
           </button>
         )}
       </div>
