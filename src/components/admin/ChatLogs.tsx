@@ -1,9 +1,10 @@
 "use client";
 
-import { type MouseEvent, useCallback, useEffect, useState } from "react";
+import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, BarChart, Clock, Globe, InboxIcon, MapPin, Search, Trash, XIcon, Zap } from "@/components/ui/Icons";
 import { Markdown } from "@/components/site/assistant/markdown";
 import { adminFetch, type ApiError } from "@/lib/admin/client";
+import { type LiveStatus, useLiveSocket } from "@/lib/admin/useLiveSocket";
 import { countryName, flag } from "./analytics/format";
 import { useFeedback } from "./Feedback";
 
@@ -142,6 +143,20 @@ function Activity({ summary }: { summary: Summary }) {
   );
 }
 
+/** Whether new chats appear on their own, and how many arrived while the page was open. */
+function LiveBadge({ status, fresh }: { status: LiveStatus; fresh: number }) {
+  const text = status === "live" ? (fresh ? `Live · ${fresh} new` : "Live") : status === "connecting" ? "Connecting…" : "Offline · checking every 30 s";
+  return (
+    <span className={`adm-chat-live is-${status}`} role="status" title="New questions appear here as visitors ask them">
+      <span className="adm-chat-live-dot" aria-hidden="true" />
+      {text}
+    </span>
+  );
+}
+
+const FALLBACK_POLL_MS = 30_000;
+const FRESH_MS = 8_000;
+
 /**
  * What visitors asked the site's AI assistant: totals for a period, conversations grouped by chat
  * session (search, issues filter, pages), and the full transcript of the open conversation.
@@ -160,6 +175,8 @@ export default function ChatLogs() {
   const [exchanges, setExchanges] = useState<Exchange[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+  const [arrived, setArrived] = useState(0);
 
   // Wait for a pause in typing before searching.
   useEffect(() => {
@@ -195,6 +212,70 @@ export default function ChatLogs() {
   useEffect(() => {
     void load(1);
   }, [load]);
+
+  // ---------- real time ----------
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+
+  const loadTranscript = useCallback(async (key: string) => {
+    const data = await adminFetch<{ exchanges: Exchange[] }>(`assistant/conversations/${encodeURIComponent(key)}/`);
+    if (selectedRef.current === key) setExchanges(data.exchanges);
+  }, []);
+
+  /** Reload totals and the newest conversations without a spinner, keeping pages already shown. */
+  const refresh = useCallback(async () => {
+    const params = new URLSearchParams({ days: String(days), page: "1" });
+    if (search) params.set("q", search);
+    if (filter === "issues") params.set("outcome", "issues");
+    if (country) params.set("country", country);
+    try {
+      const [nextSummary, first] = await Promise.all([
+        adminFetch<Summary>(`assistant/summary/?days=${days}`),
+        adminFetch<Page>(`assistant/conversations/?${params}`),
+      ]);
+      setSummary(nextSummary);
+      setPage((prev) => (prev && prev.page > 1 ? { ...prev, count: first.count } : first));
+      setItems((prev) => {
+        const top = new Set(first.results.map((c) => c.key));
+        return [...first.results, ...prev.filter((c) => !top.has(c.key))];
+      });
+    } catch {
+      // The next event or poll tries again; a live update must never interrupt reading.
+    }
+  }, [days, search, filter, country]);
+
+  const pending = useRef<{ keys: Set<string>; timer?: number }>({ keys: new Set() });
+  const status = useLiveSocket((message) => {
+    if (message.type !== "chat" || typeof message.key !== "string") return;
+    const batch = pending.current;
+    batch.keys.add(message.key);
+    window.clearTimeout(batch.timer);
+    // Several answers can land at once: wait a moment, then refresh once for all of them.
+    batch.timer = window.setTimeout(() => {
+      const keys = [...batch.keys];
+      batch.keys = new Set();
+      void refresh();
+      setArrived((n) => n + keys.length);
+      setFresh((prev) => new Set([...prev, ...keys]));
+      window.setTimeout(() => setFresh((prev) => new Set([...prev].filter((k) => !keys.includes(k)))), FRESH_MS);
+      const open = selectedRef.current;
+      if (open && keys.includes(open)) void loadTranscript(open).catch(() => undefined);
+    }, 400);
+  });
+
+  useEffect(() => () => window.clearTimeout(pending.current.timer), []);
+
+  // Without the live connection, check for new chats now and then while the page is on screen.
+  useEffect(() => {
+    if (status === "live") return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      void refresh();
+      const open = selectedRef.current;
+      if (open) void loadTranscript(open).catch(() => undefined);
+    }, FALLBACK_POLL_MS);
+    return () => window.clearInterval(id);
+  }, [status, refresh, loadTranscript]);
 
   useEffect(() => {
     if (!selected) return setExchanges(null);
@@ -262,7 +343,9 @@ export default function ChatLogs() {
     <>
       <header className="adm-page-head">
         <div>
-          <h1>AI chats</h1>
+          <h1>
+            AI chats <LiveBadge status={status} fresh={arrived} />
+          </h1>
           <p>
             What visitors asked &ldquo;Ask Merci&rsquo;s AI&rdquo;, how it answered and roughly where they were. Locations are
             approximate, from the connection; no IP address is stored.
@@ -366,13 +449,14 @@ export default function ChatLogs() {
               <li key={c.key}>
                 <button
                   type="button"
-                  className={`adm-inbox-item${c.key === selected ? " is-active" : ""}`}
+                  className={`adm-inbox-item${c.key === selected ? " is-active" : ""}${fresh.has(c.key) ? " is-fresh" : ""}`}
                   onClick={() => setSelected(c.key)}
                   aria-current={c.key === selected ? "true" : undefined}
                 >
                   <span className="adm-inbox-top">
                     <strong>
                       {c.questions} question{c.questions === 1 ? "" : "s"}
+                      {fresh.has(c.key) && <span className="adm-chat-new">New</span>}
                     </strong>
                     <time dateTime={c.last_at}>{shortDate(c.last_at)}</time>
                   </span>
