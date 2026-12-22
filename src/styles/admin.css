@@ -3071,9 +3071,128 @@ button.adm-row-main {
   border-color: color-mix(in srgb, var(--danger) 30%, transparent);
 }
 
-.adm-chat-activity {
+.adm-chat-insights {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  gap: 1.25rem;
   margin-bottom: 1.25rem;
+}
+
+@media (max-width: 900px) {
+  .adm-chat-insights {
+    grid-template-columns: 1fr;
+  }
+}
+
+.adm-chat-activity {
+  margin: 0;
   padding: 1rem 1.125rem;
+}
+
+.adm-chat-countries {
+  padding: 1rem 1.125rem;
+}
+
+.adm-chat-countries h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.adm-chat-countries ul {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.adm-chat-countries button {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.35rem 0.5rem 0.55rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.adm-chat-countries button:hover,
+.adm-chat-countries button.is-active {
+  background: var(--bg-alt);
+}
+
+.adm-chat-countries button.is-active {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.adm-chat-country-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-chat-country-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.adm-chat-country-bar {
+  position: absolute;
+  left: 0.5rem;
+  bottom: 0.2rem;
+  height: 3px;
+  max-width: calc(100% - 1rem);
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0.7;
+}
+
+.adm-chat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.adm-chat-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  color: var(--ink-2, var(--ink-3));
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.adm-chat-place.is-unknown {
+  color: var(--ink-3);
+}
+
+.adm-inbox-view header p.adm-chat-from {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
 }
 
 .adm-chat-activity figcaption {
