@@ -2,8 +2,30 @@
 
 import { useEffect, useState } from "react";
 
-/** Phrases the hero cycles through, in place of the first one found in the headline. */
-const PHRASES = ["backend systems", "full-stack applications", "ML solutions"];
+/** Default phrases, used when the headline contains the first one ("I build backend systems that…"). */
+const DEFAULT_PHRASES = ["backend systems", "full-stack applications", "ML solutions"];
+
+/**
+ * "I build Backend & AI or Full-stack systems that…": the alternatives between the verb and the
+ * noun ("Backend & AI", "Full-stack") are typed in turn, so the admin controls the phrases.
+ */
+const ALTERNATIVES =
+  /^(.*?\b(?:build|create|develop|design|ship|make)\s+)(.+?)\s+or\s+(.+?)(\s+(?:systems|applications|apps|solutions|platforms|products|software)\b.*)$/i;
+
+type Parts = { before: string; phrases: string[]; after: string };
+
+/** Splits the headline into the fixed text and the phrases to type, or null to show it as-is. */
+export function typedParts(headline: string): Parts | null {
+  const match = headline.match(ALTERNATIVES);
+  if (match) {
+    const [, before, first, second, after] = match;
+    return { before, phrases: [first, second], after };
+  }
+  const start = headline.toLowerCase().indexOf(DEFAULT_PHRASES[0]);
+  if (start < 0) return null;
+  const phrases = [headline.slice(start, start + DEFAULT_PHRASES[0].length), ...DEFAULT_PHRASES.slice(1)];
+  return { before: headline.slice(0, start), phrases, after: headline.slice(start + DEFAULT_PHRASES[0].length) };
+}
 
 const TYPE_MS = 65;
 const DELETE_MS = 35;
@@ -11,21 +33,26 @@ const HOLD_MS = 1800;
 const GAP_MS = 350;
 
 /**
- * Hero headline with a typing effect on one phrase ("I build backend systems that…" →
- * "I build full-stack applications that…" → "I build ML solutions that…").
+ * Hero headline with a typing effect on one phrase: "I build Backend & AI systems that…" →
+ * "I build Full-stack systems that…" for a headline written as "A or B systems", otherwise
+ * "I build backend systems that…" → "…full-stack applications…" → "…ML solutions…".
  *
  * - The full sentence stays in the DOM for screen readers and search engines.
  * - A hidden copy with the longest phrase reserves the space, so the layout never jumps.
  * - Visitors who prefer reduced motion see the plain headline.
- * - If the headline (edited in the admin) doesn't contain the first phrase, it renders as-is.
+ * - A headline (edited in the admin) that matches neither form renders as-is.
  */
 export default function TypedHeadline({ headline, id, className, style }: { headline: string; id?: string; className?: string; style?: React.CSSProperties }) {
-  const start = headline.toLowerCase().indexOf(PHRASES[0]);
-  const [text, setText] = useState(PHRASES[0]);
+  const parts = typedParts(headline);
+  const phrases = parts?.phrases ?? [];
+  const key = phrases.join("|");
+  const [text, setText] = useState(phrases[0] ?? "");
   const [animate, setAnimate] = useState(false);
 
   useEffect(() => {
-    if (start < 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const PHRASES = key ? key.split("|") : [];
+    if (!PHRASES.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setText(PHRASES[0]);
     setAnimate(true);
     let index = 0;
     let chars = PHRASES[0].length;
@@ -59,9 +86,9 @@ export default function TypedHeadline({ headline, id, className, style }: { head
 
     timer = setTimeout(tick, HOLD_MS + 600); // let the page-entry animation finish first
     return () => clearTimeout(timer);
-  }, [start]);
+  }, [key]);
 
-  if (start < 0) {
+  if (!parts) {
     return (
       <h1 id={id} className={className} style={style}>
         {headline}
@@ -69,8 +96,7 @@ export default function TypedHeadline({ headline, id, className, style }: { head
     );
   }
 
-  const before = headline.slice(0, start);
-  const after = headline.slice(start + PHRASES[0].length);
+  const { before, after } = parts;
   // Only the last letter and the caret are kept together, so long phrases still wrap on phones.
   const head = text.slice(0, -1);
   const last = text.slice(-1);
@@ -79,7 +105,7 @@ export default function TypedHeadline({ headline, id, className, style }: { head
     <h1 id={id} className={`${className ?? ""} typed-headline`} style={style}>
       <span className="visually-hidden">{headline}</span>
       {/* One hidden copy per phrase reserves the tallest version, so nothing below moves while typing. */}
-      {PHRASES.map((phrase) => (
+      {phrases.map((phrase) => (
         <span key={phrase} className="typed-ghost" aria-hidden="true">
           {before}
           <span className="typed-phrase">{phrase}</span>
