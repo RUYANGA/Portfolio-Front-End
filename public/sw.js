@@ -1,8 +1,8 @@
 const OFFLINE_URL = "/offline.html";
-const SHELL_CACHE = "merci-shell-v4";
-const PAGE_CACHE = "merci-pages-v4";
-const ASSET_CACHE = "merci-assets-v4";
-const DATA_CACHE = "merci-data-v4";
+const SHELL_CACHE = "merci-shell-v5";
+const PAGE_CACHE = "merci-pages-v5";
+const ASSET_CACHE = "merci-assets-v5";
+const DATA_CACHE = "merci-data-v5";
 
 const SENSITIVE = /\/auth\/|\/analytics\/|\/assistant\/|\/preview|\/overview|\/messages|\/bookings|\/visit/;
 
@@ -78,6 +78,29 @@ async function staleWhileRevalidate(request, name, max) {
   return fresh || Response.error();
 }
 
+// Pages: always the live version, so admin edits show on the very next visit. The saved copy is
+// only used offline, or when the network hasn't answered within PAGE_TIMEOUT_MS.
+const PAGE_TIMEOUT_MS = 4000;
+
+async function networkFirstPage(request) {
+  const cache = await caches.open(PAGE_CACHE);
+  const network = fetch(request).then((fresh) => {
+    if (fresh.ok) cache.put(request, fresh.clone()).then(() => trim(PAGE_CACHE, 100));
+    return fresh;
+  });
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(null), PAGE_TIMEOUT_MS));
+  try {
+    const fresh = await Promise.race([network, timeout]);
+    if (fresh) return fresh.ok ? fresh : (await cache.match(request)) || fresh; // e.g. a 502 mid-deploy
+    // Slow network: the saved copy now, if there is one; otherwise keep waiting for the network.
+    return (await cache.match(request)) || (await network);
+  } catch {
+    const hit = await cache.match(request);
+    if (hit) return hit;
+    throw new Error("offline");
+  }
+}
+
 async function networkFirst(request, name, max) {
   const cache = await caches.open(name);
   const network = fetch(request)
@@ -101,7 +124,7 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      staleWhileRevalidate(request, PAGE_CACHE, 100).catch(async () => {
+      networkFirstPage(request).catch(async () => {
         const shellCache = await caches.open(SHELL_CACHE);
         const shell = (await shellCache.match("/")) || (await shellCache.match(OFFLINE_URL));
         return shell || (await caches.match(OFFLINE_URL)) || Response.error();
