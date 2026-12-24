@@ -77,6 +77,8 @@ export type Certification = {
   issuer: string;
   year: string;
   credential_url: string;
+  /* What the course covered. Missing while the API is older than this field. */
+  description?: string;
   image: string | null;
   /* Bundled copy of the picture, used when the API's image can't be loaded. */
   fallback_image?: string | null;

@@ -2786,6 +2786,27 @@ a:hover {
   line-height: 1.35;
 }
 
+/* Trimmed on the card; the dialog shows the full text. */
+.cert-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--ink-3);
+}
+
+.cert-dialog-desc {
+  flex: none;
+  max-height: 25vh;
+  overflow-y: auto;
+  padding: 0.875rem 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
 .cert-foot {
   display: flex;
   align-items: center;
@@ -2889,6 +2910,11 @@ a:hover {
   object-fit: contain;
   border-radius: 4px;
   box-shadow: var(--shadow-md);
+}
+
+/* Leave room for the description so the buttons below stay in view. */
+.cert-dialog-stage:has(+ .cert-dialog-desc) img {
+  max-height: calc(75vh - 11rem);
 }
 
 .cert-dialog figcaption {
