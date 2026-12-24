@@ -282,6 +282,7 @@ export const RESOURCES: Resource[] = [
           { name: "issuer", label: "Issued by", type: "text", half: true },
           { name: "year", label: "Year", type: "text", half: true, placeholder: "2026" },
           { name: "credential_url", label: "Verification link", type: "url", placeholder: "https://", help: "Shown as “Verify credential”." },
+          { name: "description", label: "Description", type: "textarea", rows: 4, help: "What the course covered. Shown on the certificate card." },
         ],
       },
       {

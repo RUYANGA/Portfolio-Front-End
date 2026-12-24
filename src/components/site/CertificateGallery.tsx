@@ -81,6 +81,7 @@ export default function CertificateGallery({ items }: { items: Certification[] }
               <div className="cert-body">
                 {c.issuer && <p className="cert-issuer">{c.issuer}</p>}
                 <h4>{c.name}</h4>
+                {c.description && <p className="cert-desc">{c.description}</p>}
                 <div className="cert-foot">
                   {c.year && <span className="cert-year">Issued {c.year}</span>}
                   {c.credential_url ? (
@@ -126,6 +127,7 @@ export default function CertificateGallery({ items }: { items: Certification[] }
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={currentSrc} alt={`${current.name} certificate`} onError={() => onError(index)} />
             </div>
+            {current.description && <p className="cert-dialog-desc">{current.description}</p>}
             <figcaption>
               {viewable.length > 1 ? (
                 <span className="cert-dialog-nav">
